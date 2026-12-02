@@ -34,6 +34,8 @@ It is **not** a way to know that text is safe. A negative result means "none of 
 6. **No new trait in redactant.** SageAnt owns its thin screening trait (PM ruling); redactant offers a concrete type that can
    sit behind it. A trait here would be a second definition of one idea.
 
+**DESIGN WATCH (US8156159B2 claim 11, read 2026-12-02; applies before any detector is built):** claim 11 is broader than claim 1 and has no dynamic tables. It covers receiving an input file or table, identifying each type of sensitive element and the subset for each, simultaneously performing a separate masking operation on each subset, and outputting the file or table with the elements replaced. The detector must not group findings by class and mask the classes of a file or table in parallel. Wording and verdict: `PATENT-SWEEP.md`, "Reads of the remaining listed documents". Not a clearance.
+
 ## 3. Sketch (illustrative; names are not final)
 
 ```rust
