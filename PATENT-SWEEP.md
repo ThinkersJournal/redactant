@@ -298,3 +298,36 @@ US12367314B1 and US20090164515A1 should be read before slice 4 is built if the P
 
 ## Limitations
 Two queries, summaries only, no claims read; USPTO, Espacenet, WIPO and assignee searches not run.
+
+## Reads of two of the unread documents (appended 2026-12-02)
+
+The text quoted below is pasted whole from the reading lane's report. It supersedes "NOT read" and "Needs review" above for US12367314B1 and US20090164515A1 only. These are findings, not a clearance.
+
+> # redactant PATENT-SWEEP Re-sweep 4: reads of the two documents flagged "needs review" (2026-12-02)
+>
+> By: unpopped-patents-1 lane (pm-kernels TASK). AI-assisted; not legal advice, not a freedom-to-operate opinion, no attorney.
+> Findings, not advice; not a clearance. Source: claims sections of Google Patents pages fetched 2026-12-02; status/expiry fields are
+> Google's, not checked at the USPTO. Compared with redactant origin/main d550f7c (0.1.17): src/serde_sink.rs, src/redact.rs.
+>
+> ## US12367314B1 (Amazon; issued 2025-07-22; Google: Active, expiry 2043-09-14): outside as read
+> Independent claims 1, 4, 15. Each requires a database service executing a query on a column of a relation, modifying column values
+> with a secret material obtained, by its identifier, from a separate system (claim 1 adds masking policy, leader/compute node copies
+> and deletions; claim 15 a secrets manager service in a multi-tenant provider network).
+> redactant has no database service, query or column, and fetches no secret: the FingerprintKey is passed in by the caller.
+> Caveat: claim 4 is short. A DATABASE SERVICE built on redactant that fingerprints query columns with a key fetched by identifier
+> from a separate secrets store would be a different subject and needs its own reading (HMAC is only dependent claim 3).
+> Not read: any family member or continuation (none noticed on the page; not searched).
+>
+> ## US20090164515A1 (IBM; granted as US8301726B2, 2012-10-30; Google: Expired - Fee Related): outside as read
+> Granted independent claims 1, 7, 13. Each requires transfer from a source Java Content Repository, serializing XML node files, and for
+> a binary node an identifier of a streaming property plus a path to the binary data, with the data left in the source and not serialized.
+> serde_sink has no repository, XML node files, streaming identifier or retrieval path: its "path" is a field name used as a map key, and
+> no value is fetched later. The published application's claims (1-17, read) are also JCR-limited.
+> Lapse not verified at the USPTO (reinstatement not checked); the verdict does not rest on it.
+>
+> Still unread from the same list: US20200293685A1, GB2506489A, US20100205189A1 / US8156159B2, US20110239113A1, WO2013101723A1.
+> Slice 4 is already merged (#28), so "read before slice 4 is built" was not met in time.
+>
+> — lane: unpopped-patents-1
+
+**Still UNREAD, which is not "outside":** US20200293685A1, GB2506489A, US20100205189A1 / US8156159B2, US20110239113A1, WO2013101723A1. (US8156159B2 has a verdict in Re-sweep 2, hit 27, for the detector ideas only; it has none for the serde adapter.)
