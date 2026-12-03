@@ -298,3 +298,97 @@ US12367314B1 and US20090164515A1 should be read before slice 4 is built if the P
 
 ## Limitations
 Two queries, summaries only, no claims read; USPTO, Espacenet, WIPO and assignee searches not run.
+
+## Reads of two of the unread documents (appended 2026-12-02)
+
+The text quoted below is pasted whole from the reading lane's report. It supersedes "NOT read" and "Needs review" above for US12367314B1 and US20090164515A1 only. These are findings, not a clearance.
+
+> # redactant PATENT-SWEEP Re-sweep 4: reads of the two documents flagged "needs review" (2026-12-02)
+>
+> By: unpopped-patents-1 lane (pm-kernels TASK). AI-assisted; not legal advice, not a freedom-to-operate opinion, no attorney.
+> Findings, not advice; not a clearance. Source: claims sections of Google Patents pages fetched 2026-12-02; status/expiry fields are
+> Google's, not checked at the USPTO. Compared with redactant origin/main d550f7c (0.1.17): src/serde_sink.rs, src/redact.rs.
+>
+> ## US12367314B1 (Amazon; issued 2025-07-22; Google: Active, expiry 2043-09-14): outside as read
+> Independent claims 1, 4, 15. Each requires a database service executing a query on a column of a relation, modifying column values
+> with a secret material obtained, by its identifier, from a separate system (claim 1 adds masking policy, leader/compute node copies
+> and deletions; claim 15 a secrets manager service in a multi-tenant provider network).
+> redactant has no database service, query or column, and fetches no secret: the FingerprintKey is passed in by the caller.
+> Caveat: claim 4 is short. A DATABASE SERVICE built on redactant that fingerprints query columns with a key fetched by identifier
+> from a separate secrets store would be a different subject and needs its own reading (HMAC is only dependent claim 3).
+> Not read: any family member or continuation (none noticed on the page; not searched).
+>
+> ## US20090164515A1 (IBM; granted as US8301726B2, 2012-10-30; Google: Expired - Fee Related): outside as read
+> Granted independent claims 1, 7, 13. Each requires transfer from a source Java Content Repository, serializing XML node files, and for
+> a binary node an identifier of a streaming property plus a path to the binary data, with the data left in the source and not serialized.
+> serde_sink has no repository, XML node files, streaming identifier or retrieval path: its "path" is a field name used as a map key, and
+> no value is fetched later. The published application's claims (1-17, read) are also JCR-limited.
+> Lapse not verified at the USPTO (reinstatement not checked); the verdict does not rest on it.
+>
+> Still unread from the same list: US20200293685A1, GB2506489A, US20100205189A1 / US8156159B2, US20110239113A1, WO2013101723A1.
+> Slice 4 is already merged (#28), so "read before slice 4 is built" was not met in time.
+>
+> — lane: unpopped-patents-1
+
+The "Still unread" line inside the quote above was true when it was written; the reads below supersede it.
+
+## Reads of the remaining listed documents (appended 2026-12-02)
+
+The text quoted below is pasted whole from the reading lane's second report. It supersedes "NOT read" above for the rest of the Re-sweep 4 list. These are findings, not a clearance.
+
+> # redactant PATENT-SWEEP Re-sweep 4: reads of the remaining listed documents (2026-12-02)
+>
+> By: unpopped-patents-1 lane (pm-kernels TASK). AI-assisted; not legal advice, not a freedom-to-operate opinion, no attorney.
+> Findings only, not a clearance. Claims text, family, status and expiry are Google Patents' fields (pages fetched 2026-12-02),
+> not checked at the USPTO or any other office. Compared with redactant origin/main d550f7c (0.1.17): src/serde_sink.rs,
+> src/redact.rs, src/scrubber.rs, src/lib.rs, and the head of redactant-derive/src/lib.rs. No detector source exists at that ref.
+>
+> **Count.** The six numbers are five applications: US20100205189A1 is the publication of the application granted as US8156159B2.
+> Re-sweep 4 lists them all as newly seen and not read. US8156159B2 had one earlier read, of claim 1 only (Re-sweep 2, hit 27);
+> the other five numbers had no claims read. With this file and the earlier two-document file, the Re-sweep 4 list is read.
+>
+> ## US20200293685A1 (guided redaction; Google: Abandoned; US only): outside as read
+> Independent claim: 1. Requires a "redaction methodology selector" choosing from manual/search/image/pattern/document methods,
+> a marker that marks information for redaction, an implementer, and a finalizer that saves a redacted version of a document.
+> redactant has no selector, no marking step and saves no document.
+> Watch: `Scrubber::clean` (caller supplies terms, all instances replaced by a placeholder) resembles the "search methodology" limb alone.
+>
+> ## GB2506489A (Vodafone; Google: Withdrawn): outside as read
+> Independent method claim: 1. Requires "applying more than one transformation to a datafield according to a transformation
+> configuration resource". redactant gives each field exactly one disposition, fixed in code; it reads no configuration resource.
+>
+> ## Same family, NOT on the list, Google: Active (anticipated expiry 2032-07-20): US9349026B2, EP2734953B1, AU2012288609B2: outside as read
+> Independent method claim 1 of each (US claim 14-15 and the others' program claims depend on it): read parameters from a
+> "configurable anonymisation procedure resource" that define a workflow and data source AND an allowable number of concurrent
+> processing threads. redactant reads no such resource and has no thread setting (git grep at d550f7c for
+> std::fs|File::|read_to_string|std::thread|spawn|rayon over src and redactant-derive/src: 0 hits; control `fn serialize` is found).
+> Watch: a configuration-file-driven masking workflow with a thread limit.
+> Not read: US20140351943A1 (Google: Abandoned), EP2734952A1 and GB2493610A/GB2493611A (Withdrawn), WO2013014430A1/31A1, ZA201401390B (status unknown).
+>
+> ## US8156159B2 = US20100205189A1 (Verizon; Google: Active, expiry 2030-10-07): outside as read
+> Independent claims 1, 11, 19 (the A1 page shows the same claim text).
+> - Claim 1: a separate dynamic table per sensitive type, loaded, masked simultaneously, output file or table.
+> - **Claim 11 is broader than claim 1 and has no dynamic tables** (hit 27 read claim 1 only): servers receive an input file or table,
+>   identify each type of sensitive element and the subset for each, "simultaneously perform" a separate masking operation on each
+>   subset, and output the file or table with the elements replaced.
+> - Claim 19: means-plus-function, staging table plus dynamic tables, masked in parallel.
+> redactant takes an in-memory value or `&str`, not an input file or table, builds no per-type tables or subsets, and masks fields or
+> matches one after another.
+> Watch (applies to the detector design too): grouping findings by class and masking the classes of a file or table in parallel is claim 11.
+> Family: US20100205475A1 (Google: Abandoned), claims not read.
+>
+> ## US20110239113A1 (descriptor labels; Google: Abandoned; EP withdrawn, AU and CA abandoned): outside as read
+> Independent claims 1, 20, 21 (37 refers to claim 1). Claims 1 and 21 require a link between each sensitive entry and a descriptor
+> label, "storing the link and the descriptor label in a repository", and replacement of the text by that label. Claim 20 requires
+> export and replacement with "the associated descriptor label". redactant writes one constant PLACEHOLDER (or an fp: tag), and
+> stores no link and no per-entry label.
+> Watch: per-secret labels stored in `Scrubber` (e.g. replacing with "[db-password]") would approach claim 1.
+>
+> ## WO2013101723A1 (Wellpoint; Google: Ceased; US counterpart US20130167192A1 Abandoned, claims not read): outside as read
+> Independent claims 1, 2, 3. Require an unstructured and a structured data repository, a request for information, analysis of its
+> context, a policy enforcement action chosen from that context, and masking of the generated response. redactant has none of the
+> repositories, request, context or policy steps.
+>
+> Limits: no continuation search beyond what each Google page lists; abandonment, withdrawal and expiry not verified at any office.
+>
+> — lane: unpopped-patents-1
