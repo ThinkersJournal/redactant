@@ -34,7 +34,7 @@ It is **not** a way to know that text is safe. A negative result means "none of 
 6. **No new trait in redactant.** SageAnt owns its thin screening trait (PM ruling); redactant offers a concrete type that can
    sit behind it. A trait here would be a second definition of one idea.
 
-**DESIGN WATCH (US8156159B2 claim 11, read 2026-12-02; applies before any detector is built):** claim 11 is broader than claim 1 and has no dynamic tables. It covers receiving an input file or table, identifying each type of sensitive element and the subset for each, simultaneously performing a separate masking operation on each subset, and outputting the file or table with the elements replaced. The detector must not group findings by class and mask the classes of a file or table in parallel. Wording and verdict: `PATENT-SWEEP.md`, "Reads of the remaining listed documents". Not a clearance.
+**DESIGN WATCH (a masking-patent claim, read 2026-12-02; applies before any detector is built):** claim 11 is broader than claim 1 and has no dynamic tables. It covers receiving an input file or table, identifying each type of sensitive element and the subset for each, simultaneously performing a separate masking operation on each subset, and outputting the file or table with the elements replaced. The detector must not group findings by class and mask the classes of a file or table in parallel. Wording and verdict: the private patent records (kept outside this repo). Not a clearance.
 
 ## 3. Sketch (illustrative; names are not final)
 
@@ -145,7 +145,7 @@ detector's false positives into message rewriting, which is a different risk and
 
 ## 10. Patent re-sweep plan (before any code)
 
-`PATENT-SWEEP.md` covers 0.1.1 and says to re-sweep when a new capability family is added. This is one: **screening arbitrary
+The private patent sweep covers 0.1.1 and says to re-sweep when a new capability family is added. This is one: **screening arbitrary
 text for secrets by pattern or entropy and reporting only a class**. The gate is: *no code until a sweep of this family has a
 verdict the PM accepts.*
 
@@ -153,16 +153,16 @@ verdict the PM accepts.*
   with a refuse decision; (2) an entropy threshold applied to candidate tokens to classify a string as a credential;
   (3) a result type that deliberately omits the matched text so the finding can be logged; (4) key-name plus value-shape
   classification (`password=...`).
-- **Known watch items from the first sweep:** IBM US11341270B2 claim 1 turns on an **entropy** threshold applied to a secret
-  to choose what to register; Amazon US10073980B1 and US9910994B1 turn on tag-driven discovery plus log search. An entropy
-  class in section 4 sits nearest to the IBM claim and must be read against it specifically, not assumed clear.
+- **Known watch items from the first sweep:** one active log-redaction claim turns on an **entropy** threshold applied to a secret
+  to choose what to register; two active host-security claims turn on tag-driven discovery plus log search. An entropy
+  class in section 4 sits nearest to the first claim and must be read against it specifically, not assumed clear.
 - **Routes:** the first sweep ran US-only Google Patents. For this family add **USPTO full-text** and **Espacenet** (named as
   not run last time), and **assignee searches** on the vendors that sell secret scanning (not read for this note; the search
   targets are named, no claim about them is made here). Independent claims of the closest hits are read whole.
 - **Scope ruling (PM, 2026-11-14, Q2: yes):** the wider routes above are approved. A `needs-review` is read by the PM and CireSnave.
-- **Output:** an update to `PATENT-SWEEP.md` (new ideas, queries, hits, verdicts), `needs-review` if any independent claim reads
+- **Output:** an update to the private patent records (kept outside this repo) (new ideas, queries, hits, verdicts), `needs-review` if any independent claim reads
   on a design element, and a design change to avoid it before code starts. Not legal advice; **there is no attorney, so a verdict
-  is "outside as read" with the claim text quoted, never "clear"**. The IBM US11341270B2 entropy claim stays the watch item.
+  is "outside as read" with the claim text quoted, never "clear"**. The entropy claim stays the watch item.
 
 ## 11. Slices (proposed, each its own PR, version numbers allocated by the PM)
 
@@ -171,11 +171,10 @@ method. 3. `Jwt` and the provider table with sources and dates. 4. Opt-in `KeyVa
 
 ## 13. Decisions (PM, 2026-11-14, patent-cautious, listed for CireSnave)
 
-- **`HighEntropy` is not built.** Nobody asked, and four entropy-related patents are Active (US9619670B1 to 2035, US9336381B1 to 2034,
-  US12299131B2, US11341270B2). Sections 3, 4, 6, 7 and 11 are amended to match. No entropy test of any kind is in the design.
+- **`HighEntropy` is not built.** Nobody asked, and four entropy-related patents are Active (expiring 2034 and later). Sections 3, 4, 6, 7 and 11 are amended to match. No entropy test of any kind is in the design.
 - The default classes (PEM header, URL credentials, JWT structure, provider prefixes) stay on, as **"outside as read", never "clear"**
-  (`PATENT-SWEEP.md`, Re-sweep 2).
-- **Standing non-goal: no owner notification** in the `Scrubber` or any put path (US20230063214A1); recorded in `DESIGN.md` section 3.
+  (the private patent records (kept outside this repo)).
+- **Standing non-goal: no owner notification** in the `Scrubber` or any put path (patent-driven); recorded in `DESIGN.md` section 3.
 - The patent routes my tools could not run (USPTO full text, Espacenet) the PM and CireSnave cannot run either; the sweep states the
   limit and the work moves on.
 
