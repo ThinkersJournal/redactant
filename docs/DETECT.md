@@ -34,7 +34,7 @@ It is **not** a way to know that text is safe. A negative result means "none of 
 6. **No new trait in redactant.** SageAnt owns its thin screening trait (PM ruling); redactant offers a concrete type that can
    sit behind it. A trait here would be a second definition of one idea.
 
-**DESIGN WATCH (a masking-patent claim, read 2026-12-02; applies before any detector is built):** claim 11 is broader than claim 1 and has no dynamic tables. It covers receiving an input file or table, identifying each type of sensitive element and the subset for each, simultaneously performing a separate masking operation on each subset, and outputting the file or table with the elements replaced. The detector must not group findings by class and mask the classes of a file or table in parallel. Wording and verdict: the private patent records (kept outside this repo). Not a clearance.
+**DESIGN WATCH (applies before any detector is built):** the detector must not group findings by class and mask the classes of a file or table in parallel. Basis: the private patent records (kept outside this repo). Not a clearance.
 
 ## 3. Sketch (illustrative; names are not final)
 
@@ -66,7 +66,7 @@ is not a breaking change (row 1 types are untouched; this adds names only, as `D
 | `Jwt` | three base64url segments, the first beginning `eyJ` and decoding to a JSON object with an `alg` field | high with the decode check, medium without; decode check is part of the design |
 | `ProviderToken` | a fixed prefix plus a length and character set: the vendors publish these (AWS access key id `AKIA` + 16, GitHub `ghp_` + 36, Slack `xox` forms, Stripe `sk_live_`). **UNVERIFIED**: the table is filled from each vendor's current documentation at build time and each row carries its source and the date read | high per row; each row is its own test |
 | `KeyValueSecret` | a key whose name is `password`, `passwd`, `secret`, `token`, `api_key`, `apikey`, `authorization` (case-insensitive) followed by `=` or `:` and a value of at least 8 non-space characters | **medium; opt-in**: prose such as "token: bucket" must not match, so the value must also look random (not a dictionary word) |
-| ~~`HighEntropy`~~ | **not built (PM decision 2026-11-14, section 13)**: an entropy-threshold class was dropped because four entropy-related patents are active and nobody asked for it | n/a |
+| ~~`HighEntropy`~~ | **not built (PM decision 2026-11-14, section 13)**: an entropy-threshold class was dropped for patent reasons recorded privately, and nobody asked for it | n/a |
 
 ## 5. Dependency options (the cost of "scan text for shapes")
 
@@ -153,16 +153,14 @@ verdict the PM accepts.*
   with a refuse decision; (2) an entropy threshold applied to candidate tokens to classify a string as a credential;
   (3) a result type that deliberately omits the matched text so the finding can be logged; (4) key-name plus value-shape
   classification (`password=...`).
-- **Known watch items from the first sweep:** one active log-redaction claim turns on an **entropy** threshold applied to a secret
-  to choose what to register; two active host-security claims turn on tag-driven discovery plus log search. An entropy
-  class in section 4 sits nearest to the first claim and must be read against it specifically, not assumed clear.
+- **Known watch items from the first sweep:** recorded in the private patent records; the entropy class in section 4 is read against them specifically, not assumed clear.
 - **Routes:** the first sweep ran US-only Google Patents. For this family add **USPTO full-text** and **Espacenet** (named as
   not run last time), and **assignee searches** on the vendors that sell secret scanning (not read for this note; the search
   targets are named, no claim about them is made here). Independent claims of the closest hits are read whole.
 - **Scope ruling (PM, 2026-11-14, Q2: yes):** the wider routes above are approved. A `needs-review` is read by the PM and CireSnave.
 - **Output:** an update to the private patent records (kept outside this repo) (new ideas, queries, hits, verdicts), `needs-review` if any independent claim reads
   on a design element, and a design change to avoid it before code starts. Not legal advice; **there is no attorney, so a verdict
-  is "outside as read" with the claim text quoted, never "clear"**. The entropy claim stays the watch item.
+  is "outside as read" with the claim text quoted, never "clear"**. The entropy class stays the watch item.
 
 ## 11. Slices (proposed, each its own PR, version numbers allocated by the PM)
 
@@ -171,7 +169,7 @@ method. 3. `Jwt` and the provider table with sources and dates. 4. Opt-in `KeyVa
 
 ## 13. Decisions (PM, 2026-11-14, patent-cautious, listed for CireSnave)
 
-- **`HighEntropy` is not built.** Nobody asked, and four entropy-related patents are Active (expiring 2034 and later). Sections 3, 4, 6, 7 and 11 are amended to match. No entropy test of any kind is in the design.
+- **`HighEntropy` is not built.** Patent reasons recorded privately; nobody asked. Sections 3, 4, 6, 7 and 11 are amended to match. No entropy test of any kind is in the design.
 - The default classes (PEM header, URL credentials, JWT structure, provider prefixes) stay on, as **"outside as read", never "clear"**
   (the private patent records (kept outside this repo)).
 - **Standing non-goal: no owner notification** in the `Scrubber` or any put path (patent-driven); recorded in `DESIGN.md` section 3.
