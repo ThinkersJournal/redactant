@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.22 — docs
+
+The CHANGELOG entry for the DETECT.md design watch no longer names a patent; the readings stay in the private patent records. Docs only.
+
 ## 0.1.21 — docs: patent readings moved out of DETECT.md
 
 Docs only: the detector design document keeps its design rules and points to the private patent records for the readings behind them. No code change.
@@ -14,7 +18,7 @@ Updated `serde` (with `serde_core`, `serde_derive`) in `Cargo.lock` from the yan
 
 ## 0.1.18 — docs: derive status brought up to date
 
-ROADMAP row 6 and `docs/DERIVE.md` now say what is on main: derive slices 1-4 (#25-#28) and `redactant-derive` published (0.1.14, 0.1.17). `PATENT-SWEEP.md` records the reads of the whole Re-sweep 4 list and an unlisted active family (outside as read, not a clearance); `docs/DETECT.md` gains a design watch for US8156159B2 claim 11. Docs only.
+ROADMAP row 6 and `docs/DERIVE.md` now say what is on main: derive slices 1-4 (#25-#28) and `redactant-derive` published (0.1.14, 0.1.17). `PATENT-SWEEP.md` records the reads of the whole Re-sweep 4 list and an unlisted active family (outside as read, not a clearance); `docs/DETECT.md` gains a design watch from the private patent records. Docs only.
 
 ## 0.1.17 — ci: repin portfolio workflow to coderipper 0.48.1
 
