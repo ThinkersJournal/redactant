@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.21 — docs: patent readings moved out of DETECT.md
+
+Docs only: the detector design document keeps its design rules and points to the private patent records for the readings behind them. No code change.
+
 ## 0.1.20 — docs: patent records moved out of the repo
 
 Docs only: the sweep record file is removed from the repository and the roadmap and design documents no longer carry patent numbers; the design constraints they state are unchanged. No code change.
