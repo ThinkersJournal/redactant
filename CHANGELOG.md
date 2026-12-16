@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.22 — docs
+
+The CHANGELOG entry for the DETECT.md design watch no longer names a patent; the readings stay in the private patent records. Docs only.
+
 ## 0.1.21 — docs: patent readings moved out of DETECT.md
 
 Docs only: the detector design document keeps its design rules and points to the private patent records for the readings behind them. No code change.
