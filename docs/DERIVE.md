@@ -173,7 +173,7 @@ the regression proof that row 1 did not move); a macro-hygiene test (derive insi
 
 1. Core traits and blanket impls, `Secret`/`Fingerprint` impls, `FingerprintKey::tag`, the `redacted()` view, D1-D5 with
    hand-written impls (no macro yet), semver check in CI. 2. `redactant-derive` for structs, compile-fail cases for rules
-   1-5, 7. 3. Enums, generics, collections, hygiene tests. 4. serde sink adapter. Re-run `PATENT-SWEEP.md` at slice 1
+   1-5, 7. 3. Enums, generics, collections, hygiene tests. 4. serde sink adapter. Re-run the private patent sweep at slice 1
    (a new capability family: structured redaction), per its own rule.
 
 ## 9. Questions only AuditAnt's author can answer
@@ -222,7 +222,7 @@ Slice 1 is unblocked; the derive (slice 2) now has its inputs. Answers, and what
 - `Context` carries the optional key and an optional caller-supplied `key_id` (9b answer 3); `Context::fingerprint(bytes)` returns `Fingerprint` or, with no key, `Redacted`.
 - `Segment` and `Disposition` are `#[non_exhaustive]`. `None` in an `Option` reports nothing.
 - The `redacted()` view prints flat `path=value` pairs (`password=<redacted>, inner.note=<redacted>, tags[0].note=<redacted>`), not the nested `Type { .. }` form in section 2; it is deterministic (9b answer 5).
-- D1-D5 are in `tests/redact_canary.rs`; the `Kept(&Secret)` compile-fail case is `tests/ui/keep_secret.rs` with pass twin `tests/ui-pass/keep_value.rs`. Re-sweep 3 in `PATENT-SWEEP.md` covers this family (2026-11-19). `cargo semver-checks` against 0.1.2 passes locally (default and `serde` features); adding it to CI is not done.
+- D1-D5 are in `tests/redact_canary.rs`; the `Kept(&Secret)` compile-fail case is `tests/ui/keep_secret.rs` with pass twin `tests/ui-pass/keep_value.rs`. A private re-sweep covers this family (2026-11-19). `cargo semver-checks` against 0.1.2 passes locally (default and `serde` features); adding it to CI is not done.
 
 ## 11. Slices 2 and 3 as built (2026-11-20)
 
