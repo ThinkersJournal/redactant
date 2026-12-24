@@ -150,6 +150,27 @@ fn deserialization_errors_never_include_the_input_value() {
     assert!(contains(format!("{plain:?}").as_bytes(), CANARY));
 }
 
+#[test]
+fn unreadable_input_gives_the_same_fixed_text() {
+    struct FailingReader;
+    impl std::io::Read for FailingReader {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            Err(std::io::Error::other("reader failed"))
+        }
+    }
+    let truncated =
+        serde_json::from_str::<Secret<String>>("\"abc").expect_err("truncated input must fail");
+    let io = serde_json::from_reader::<_, Secret<String>>(FailingReader)
+        .expect_err("a failing reader must fail");
+    for err in [truncated, io] {
+        let msg = err.to_string();
+        assert!(
+            msg.contains("unreadable, incomplete or not this type"),
+            "{msg}"
+        );
+    }
+}
+
 // ---- negative controls ----
 
 #[derive(Serialize)]

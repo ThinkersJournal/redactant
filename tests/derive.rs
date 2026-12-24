@@ -364,3 +364,27 @@ mod enums_maps_and_hygiene {
         assert_eq!(r.0, ["V/s KEPT \"hi\"", "W/0 REDACTED"]);
     }
 }
+
+#[test]
+fn the_readme_example_prints_what_the_readme_says() {
+    #[derive(Redact)]
+    struct Readme {
+        #[redact(keep)]
+        role: String,
+        #[redact(fingerprint)]
+        email: String,
+        #[redact]
+        note: String,
+        password: Secret<String>,
+    }
+    let login = Readme {
+        role: "admin".into(),
+        email: "a@example.com".into(),
+        note: "called twice".into(),
+        password: Secret::new("s3cr3t-token".into()),
+    };
+    assert_eq!(
+        login.redacted().to_string(),
+        r#"role="admin", email=<redacted>, note=<redacted>, password=<redacted>"#
+    );
+}
