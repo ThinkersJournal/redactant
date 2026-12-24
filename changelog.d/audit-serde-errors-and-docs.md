@@ -1,4 +1,4 @@
-fix: deserialization errors never include the input value; the scrubber also finds escaped secrets
+kind: fix: deserialization errors never include the input value; the scrubber also finds escaped secrets
 ---
 A failed `Secret<T>` deserialize reports a fixed message. `Scrubber` also finds a registered secret in its Rust
 `Debug`-escaped form, so `clean`, `clean_error`, `clean_debug`, `clean_or_drop` and `appears_in` cover secrets holding
