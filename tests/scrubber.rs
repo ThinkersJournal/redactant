@@ -141,6 +141,33 @@ fn scrubber_debug_does_not_leak() {
     );
 }
 
+/// A `Debug` rendering escapes `"`, `\\` and control characters; a registered secret is found in that form too.
+#[test]
+fn a_secret_is_found_in_its_debug_escaped_form() {
+    let value = "pa\"ss\\word\n-9f3a";
+    let mut s = Scrubber::new();
+    s.register(&Secret::new(value.to_string())).unwrap();
+    assert_eq!(s.len(), 1);
+    let rendered = format!("{:?}", Inner(value.to_string()));
+    // Control: the raw value is not in the rendering, only its escaped form.
+    assert!(!contains(&rendered, value) && contains(&rendered, "pa\\\"ss"));
+    assert_eq!(
+        s.clean_debug(&Inner(value.to_string())),
+        r#"Inner("<redacted>")"#
+    );
+    assert!(s.appears_in(&rendered));
+    assert_eq!(
+        s.clean_or_drop(&rendered),
+        "<redacted>: the message quoted a secret value"
+    );
+    let e = Outer(Inner(format!("{value:?}")));
+    assert_eq!(
+        s.clean_error(&e),
+        r#"connect failed: bad token "<redacted>""#
+    );
+    assert_eq!(s.clean(value), "<redacted>");
+}
+
 // ---- negative controls ----
 
 #[test]

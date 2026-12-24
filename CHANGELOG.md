@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.25 — fix: deserialization errors never include the input value; the scrubber also finds escaped secrets
+
+A failed `Secret<T>` deserialize reports a fixed message. `Scrubber` also finds a registered secret in its Rust
+`Debug`-escaped form, so `clean`, `clean_error`, `clean_debug`, `clean_or_drop` and `appears_in` cover secrets holding
+quotes, backslashes or control characters. Neither change is breaking. Also: a test that `Drop` zeroizes the owned value,
+README clarifications found by cold-reader trials, and newer minimums for zeroize, serde, erased-serde, sha2, trybuild
+and serde_json.
+
 ## 0.1.24 — CI
 
 The `deny` job's cargo-deny action is repinned to the fix that restores the Docker action's `--all-features` default (coderipper 0.52.7); the job name, the checks and `deny.toml` are unchanged.
