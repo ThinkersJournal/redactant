@@ -179,8 +179,8 @@ assert_eq!(
 
 ## serde (opt in)
 
-Enable the feature: `redactant = { version = "0.1", features = ["serde"] }`, and add `serde` (with `derive`) yourself; the
-examples also use `serde_json`. `Deserialize` needs `T: AsRef<[u8]>`, so a `Secret<Vec<u8>>` reads from a JSON array of
+Enable the feature: `redactant = { version = "0.1", features = ["serde"] }`, and add `serde = { version = "1", features = ["derive"] }` yourself; the
+examples also use `serde_json = "1"`. `Deserialize` needs `T: AsRef<[u8]>`, so a `Secret<Vec<u8>>` reads from a JSON array of
 numbers.
 
 - `Serialize` writes `"<redacted>"`, never the value, so a config struct holding secrets can be logged as JSON safely
