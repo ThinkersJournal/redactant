@@ -61,12 +61,19 @@ impl<'de, T: Zeroize + AsRef<[u8]> + serde::Deserialize<'de>> serde::Deserialize
 {
     /// Reads a value straight into a `Secret`, so a config struct holds it blank from the start.
     ///
+    /// Deserialization errors never include the input value.
+    ///
     /// Refuses the exact text [`PLACEHOLDER`] with an error: that is what `Serialize` writes, so seeing it means a
     /// serialize-then-deserialize round trip already destroyed the real secret, and accepting it would silently turn
     /// the secret into the literal string `<redacted>`. (This is why `T` must expose bytes: only byte-like values can
     /// be mistaken for the placeholder.)
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let value = T::deserialize(deserializer)?;
+        // The error text is fixed, so it never includes the input value.
+        let value = T::deserialize(deserializer).map_err(|_| {
+            serde::de::Error::custom(
+                "could not read a secret value: it has the wrong type or shape (the value is not shown)",
+            )
+        })?;
         if value.as_ref() == PLACEHOLDER.as_bytes() {
             return Err(serde::de::Error::custom(
                 "the value is the redaction placeholder `<redacted>`, which is what a serialized Secret writes; \

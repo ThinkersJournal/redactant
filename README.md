@@ -3,7 +3,8 @@
 Keep secrets out of logs, errors and config dumps. A `Secret<T>` prints as `<redacted>`, has one explicit way to get the
 value out (`expose()`, easy to grep for), and wipes its memory when dropped. Around it: a scrubber that removes known
 secrets from error messages, a keyed fingerprint to tell "same secret" apart without revealing it, and an opt-in `serde`
-feature. Early releases (0.1.x): the API may still change in a minor version, and each change is in the CHANGELOG.
+feature. Early releases (0.x): a breaking change raises the second number (0.1 to 0.2), and each change is in the CHANGELOG.
+Needs Rust 1.88 or newer.
 
 ```toml
 [dependencies]
@@ -13,7 +14,7 @@ redactant = { version = "0.1", features = ["serde"] } # drop `features` if you d
 The `serde` feature is what makes `Secret<T>` implement `Serialize` and `Deserialize`; without it, a struct holding a
 `Secret` that derives them will not compile.
 
-The whole idea in four lines:
+The whole idea:
 
 ```rust
 use redactant::Secret;
@@ -58,7 +59,10 @@ assert_eq!(scrubber.clean("token=s3cr3t-token"), "token=<redacted>");
 
 - `clean_error` renders the error and every `source()` below it joined with `": "` (`connect failed: bad token <redacted>`)
   and cleans the result; `clean_debug` cleans a `Debug` rendering.
-- `register` takes a `Secret<String>`, a `Secret<Vec<u8>>`, or any `Secret<T>` whose bytes are valid UTF-8.
+- `register` takes a `Secret<String>`, a `Secret<Vec<u8>>`, or any `Secret<T>` where `T: AsRef<[u8]>` and the bytes are
+  valid UTF-8. The scrubber keeps its own copy, wiped when the scrubber is dropped. `RegisterError` implements
+  `std::error::Error`, so `?` works.
+- A refused secret is **not** scrubbed: if you log the refusal and carry on, text that quotes that secret passes through.
 - **It refuses what it cannot do safely, by name, and keeps what you registered before:** an empty secret, one under 4 bytes
   (it would blank ordinary words), or non-UTF-8 bytes. Decide whether a refusal should fail startup or just be logged:
 
@@ -71,7 +75,8 @@ assert_eq!(scrubber.register(&short), Err(RegisterError::TooShort { len: 3 }));
 assert!(scrubber.is_empty()); // nothing was registered, and the scrubber is still usable
 ```
 
-- **Limit:** it finds the plain bytes of a secret you registered. A secret that was base64- or URL-encoded, truncated or split
+- It finds each registered secret as written and in its Rust `Debug`-escaped form (`"` as `\"`, a newline as `\n`).
+- **Limit:** it finds only those two forms of a secret you registered. A secret that was base64- or URL-encoded, truncated or split
   across lines before it reached the text is not found. It cannot redact a value it was never told about.
 - If you would rather drop a whole message than edit it, `clean_or_drop` returns the message unchanged when no secret is in it,
   and `<redacted>: the message quoted a secret value` when one is.
@@ -115,6 +120,9 @@ assert_eq!(a.fingerprint(&key), b.fingerprint(&key));
 assert_eq!(a.fingerprint(&key).to_string().len(), 11); // "fp:" and 8 hex characters
 ```
 
+- `FingerprintKey::new` returns `Result<FingerprintKey, KeyError>` (`KeyError` implements `std::error::Error`), and
+  `fingerprint` returns a `Fingerprint` that you can print and compare with `==`. The key bytes are used as written:
+  no hex decoding and no trimming.
 - The key must be at least 16 bytes and must stay the same across restarts if you want tags to match across time. Different
   keys give different tags, so tags do not link across systems.
 - **Where the key comes from:** generate it once from a cryptographic random source (for example `openssl rand -hex 32`; any
@@ -127,10 +135,13 @@ assert_eq!(a.fingerprint(&key).to_string().len(), 11); // "fp:" and 8 hex charac
 
 ## serde (opt in)
 
-Enable the feature: `redactant = { version = "...", features = ["serde"] }`.
+Enable the feature: `redactant = { version = "0.1", features = ["serde"] }`, and add `serde` (with `derive`) yourself; the
+examples also use `serde_json`. `Deserialize` needs `T: AsRef<[u8]>`, so a `Secret<Vec<u8>>` reads from a JSON array of
+numbers.
 
-- `Serialize` writes `"<redacted>"`, never the value, so a config struct holding secrets can be logged as JSON safely.
-- `Deserialize` reads the real value into a `Secret`.
+- `Serialize` writes `"<redacted>"`, never the value, so a config struct holding secrets can be logged as JSON safely
+  (unless a field uses `serialize_with` to write the real value, as below).
+- `Deserialize` reads the real value into a `Secret`. Deserialization errors never include the input value.
 - **A serialize-then-deserialize round trip cannot carry the secret.** Reading the written `"<redacted>"` back is an error (not
   a silent secret whose value is the word `<redacted>`), because the real value was dropped when it was written. Serialize the
   real value yourself with `expose()` if you really need to persist it.
@@ -155,7 +166,8 @@ assert!(serde_json::from_str::<Config>(&written).is_err()); // the round trip fa
 
 Best: do not. Keep the real secret in an environment variable or secret store, load it at startup, and write the config
 without it. If you must write the real value to a file, say so explicitly with `serialize_with` and `expose()`, and protect
-that file as you would the secret itself:
+that file as you would the secret itself. Never log a struct written this way, and note that the JSON buffer holds the
+plaintext and is not wiped for you:
 
 ```rust
 use redactant::Secret;

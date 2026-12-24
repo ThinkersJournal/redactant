@@ -119,11 +119,19 @@ fn control_matcher_rejects_absent_canary() {
     assert!(leaks(&[CANARY.as_bytes().to_vec()]));
 }
 
+/// R7: dropping a `Secret` calls `zeroize` on the value it owns. The wiping itself is zeroize's contract (DESIGN s7).
 #[test]
-fn drop_zeroizes_via_zeroize_contract() {
-    // R7 is zeroize's own contract (stated as a limit in DESIGN s7); here we only check the type is wired to it.
-    use zeroize::Zeroize;
-    let mut v = CANARY.to_string();
-    v.zeroize();
-    assert!(v.is_empty());
+fn drop_zeroizes_the_owned_value() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    struct Spy;
+    impl zeroize::Zeroize for Spy {
+        fn zeroize(&mut self) {
+            CALLS.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+    let s = Secret::new(Spy);
+    assert_eq!(CALLS.load(Ordering::SeqCst), 0); // control: not wiped while still alive
+    drop(s);
+    assert_eq!(CALLS.load(Ordering::SeqCst), 1);
 }

@@ -118,6 +118,38 @@ fn unwrap_and_expect_panics_never_leak() {
     );
 }
 
+#[test]
+fn deserialization_errors_never_include_the_input_value() {
+    #[derive(Deserialize)]
+    #[allow(dead_code)]
+    struct Cfg {
+        s: Option<Secret<String>>,
+        b: Option<Secret<Vec<u8>>>,
+        many: Option<Vec<Secret<String>>>,
+    }
+    let cases = [
+        format!(r#"{{"b":"{CANARY}"}}"#),
+        format!(r#"{{"b":[1,"{CANARY}"]}}"#),
+        format!(r#"{{"s":["{CANARY}"]}}"#),
+        r#"{"s":987654321}"#.to_string(),
+        r#"{"many":["ok",987654321]}"#.to_string(),
+    ];
+    for json in cases {
+        let err = serde_json::from_str::<Cfg>(&json)
+            .err()
+            .expect("wrong shape must fail");
+        for msg in [err.to_string(), format!("{err:?}")] {
+            assert!(!contains(msg.as_bytes(), CANARY), "{json}");
+            assert!(!contains(msg.as_bytes(), "987654321"), "{json}");
+            assert!(msg.contains("could not read a secret value"), "{msg}");
+        }
+    }
+    // Control: a plain field's error does include the input, so the checks above can fail.
+    let plain = serde_json::from_str::<Vec<u8>>(&format!("\"{CANARY}\"")).unwrap_err();
+    assert!(contains(plain.to_string().as_bytes(), CANARY));
+    assert!(contains(format!("{plain:?}").as_bytes(), CANARY));
+}
+
 // ---- negative controls ----
 
 #[derive(Serialize)]

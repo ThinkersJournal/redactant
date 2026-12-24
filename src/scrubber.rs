@@ -50,8 +50,10 @@ impl Error for RegisterError {}
 /// Removes registered secrets from strings and error chains.
 #[derive(Default)]
 pub struct Scrubber {
-    /// Longest first, so a secret that contains another is removed whole.
+    /// The registered values; `clean` takes the longest match, so a secret containing another is removed whole.
     secrets: Vec<Secret<String>>,
+    /// The `Debug`-escaped form of each secret that has one (it holds `"`, `\\` or a control character).
+    escaped: Vec<Secret<String>>,
 }
 
 impl Scrubber {
@@ -77,9 +79,12 @@ impl Scrubber {
         if value.len() < MIN_SECRET_LEN {
             return Err(RegisterError::TooShort { len: value.len() });
         }
+        let quoted = Secret::new(format!("{value:?}"));
+        let inner = &quoted.expose()[1..quoted.expose().len() - 1];
+        if inner != value {
+            self.escaped.push(Secret::new(inner.to_owned()));
+        }
         self.secrets.push(Secret::new(value.to_owned()));
-        self.secrets
-            .sort_by_key(|s| core::cmp::Reverse(s.expose().len()));
         Ok(())
     }
 
@@ -95,9 +100,15 @@ impl Scrubber {
 
     /// True when `text` contains any registered secret.
     pub fn appears_in(&self, text: &str) -> bool {
+        self.forms().any(|s| text.contains(s))
+    }
+
+    /// Every text to look for: each secret, and its escaped form where that differs.
+    fn forms(&self) -> impl Iterator<Item = &str> {
         self.secrets
             .iter()
-            .any(|s| text.contains(s.expose().as_str()))
+            .chain(&self.escaped)
+            .map(|s| s.expose().as_str())
     }
 
     /// Replaces every occurrence of every registered secret with [`PLACEHOLDER`]. At each position the longest
@@ -107,13 +118,14 @@ impl Scrubber {
         let mut i = 0;
         while i < text.len() {
             let rest = &text[i..];
-            if let Some(s) = self
-                .secrets
-                .iter()
-                .find(|s| rest.starts_with(s.expose().as_str()))
+            if let Some(len) = self
+                .forms()
+                .filter(|s| rest.starts_with(s))
+                .map(str::len)
+                .max()
             {
                 out.push_str(PLACEHOLDER);
-                i += s.expose().len();
+                i += len;
             } else {
                 let c = rest.chars().next().expect("i < len on a char boundary");
                 out.push(c);
