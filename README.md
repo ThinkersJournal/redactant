@@ -61,7 +61,7 @@ assert_eq!(scrubber.clean("token=s3cr3t-token"), "token=<redacted>");
   and cleans the result; `clean_debug` cleans a `Debug` rendering.
 - `register` takes a `Secret<String>`, a `Secret<Vec<u8>>`, or any `Secret<T>` where `T: AsRef<[u8]>` and the bytes are
   valid UTF-8. The scrubber keeps its own copy, wiped when the scrubber is dropped. `RegisterError` implements
-  `std::error::Error`, so `?` works. Its variants are `Empty`, `TooShort { len }` and `NotUtf8`.
+  `std::error::Error`, so `?` works. `register` returns `Result<(), RegisterError>`; the error has exactly the variants `Empty`, `TooShort { len }` and `NotUtf8`.
 - `clean(&str)`, `clean_error(&dyn Error)` and `clean_debug(&value)` each return a new `String`.
 - A refused secret is **not** scrubbed: if you log the refusal and carry on, text that quotes that secret passes through.
 - **It refuses what it cannot do safely, by name, and keeps what you registered before:** an empty secret, one under 4 bytes
@@ -172,7 +172,7 @@ assert_eq!(
 
 - `keep` shows the value. The type must implement the marker trait `Keep`: primitives, `String` and containers of them
   do, `Secret<T>` never does, and your own type opts in with `impl Keep for MyId {}`.
-- `fingerprint` shows the keyed tag when you print with `redacted_with(Context::with_key(&key))`, and `<redacted>`
+- `fingerprint` shows the keyed tag when you print with `redacted_with(Context::with_key(&key))` (`redactant::Context`; it returns the same kind of printable view as `redacted()`), and `<redacted>`
   without a key. `redact` withholds the value. `nested` describes a field whose type also implements `Redact`.
 - A field with no attribute (other than a `Secret`) is a compile error, unless the struct says
   `#[redact(default = "redact")]` or `#[redact(default = "fingerprint")]`.
