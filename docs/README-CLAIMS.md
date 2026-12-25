@@ -79,6 +79,9 @@ Statements of non-goals ("What it does not do") have nothing to test.
 13 breaks, one at a time, on 2026-12-25 at 5497652, after the same tests passed unbroken: 13 red, 0 not red.
 The first 13 ran at 5497652; `Deref`, `AsRef` and `Into` ran at 4cc69ef, after the unbroken suite passed: 3 red.
 The code under test is the same at both.
+For these three the run script's own tally was wrong ("red 0": colour codes), so the results were read from the saved
+output with the codes removed. All 8 case verdicts were saved for `AsRef` and `Into`; for `Deref`, 5 of 8 (the script
+kept only the last 30 lines), so `ui/as_ref.rs` and the two compile-pass cases are not shown for that break.
 
 | Break | Went red |
 | --- | --- |
