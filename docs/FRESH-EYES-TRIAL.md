@@ -10,8 +10,9 @@ reports no new gap and its program builds. None has passed yet: trial 4's reader
 | 2 (2026-12-25) | with trial 1's fixes | built, ran, its assertions held, printed lines showed no secret | 7 |
 | 3 (2026-12-25) | with trial 2's fixes | built, ran, its assertions held, printed lines showed no secret | 2 |
 | 4 (2026-12-25) | with trial 3's fixes | did NOT compile: a generic function over `Secret<T>` lacked `T: Zeroize` | none |
-| 5 (2026-12-25) | with trial 4's fix | not yet built | 2 |
+| 5 (2026-12-25) | with trial 4's fix | built, ran, its assertions held, printed lines showed no secret | 2 |
 | 6 (2026-12-25) | with trial 5's fixes | not yet built | 1 |
+| 7 (2026-12-25) | with trial 6's fix | not yet built | none |
 
 ## Gaps and what changed in the README
 
@@ -31,4 +32,5 @@ Trial 5: how a kept `Option` prints; the path prefix of a single nested record.
 
 Trial 6: whether `fingerprint` works on a `Secret` field (it does not; the README now says what to do instead).
 
-The fixes are a few sentences and one more README example, which the doctests check (10 of 10 passed at 054723f).
+The fixes are a few sentences and one more README example, which the doctests check (11 of 11 passed at f08557d, with 13 of 13 `serde` tests; a `Fingerprint` field compiled and ran, and
+`fingerprint` on a `Secret` field failed to compile).
