@@ -61,7 +61,8 @@ assert_eq!(scrubber.clean("token=s3cr3t-token"), "token=<redacted>");
   and cleans the result; `clean_debug` cleans a `Debug` rendering.
 - `register` takes a `Secret<String>`, a `Secret<Vec<u8>>`, or any `Secret<T>` where `T: AsRef<[u8]>` and the bytes are
   valid UTF-8. The scrubber keeps its own copy, wiped when the scrubber is dropped. `RegisterError` implements
-  `std::error::Error`, so `?` works.
+  `std::error::Error`, so `?` works. `register` returns `Result<(), RegisterError>`; the error has exactly the variants `Empty`, `TooShort { len }` and `NotUtf8`.
+- `clean(&str)`, `clean_error(&dyn Error)` and `clean_debug(&value)` each return a new `String`.
 - A refused secret is **not** scrubbed: if you log the refusal and carry on, text that quotes that secret passes through.
 - **It refuses what it cannot do safely, by name, and keeps what you registered before:** an empty secret, one under 4 bytes
   (it would blank ordinary words), or non-UTF-8 bytes. Decide whether a refusal should fail startup or just be logged:
@@ -120,7 +121,7 @@ assert_eq!(a.fingerprint(&key), b.fingerprint(&key));
 assert_eq!(a.fingerprint(&key).to_string().len(), 11); // "fp:" and 8 hex characters
 ```
 
-- `FingerprintKey::new` returns `Result<FingerprintKey, KeyError>` (`KeyError` implements `std::error::Error`), and
+- `FingerprintKey::new` takes the key as `&[u8]` and returns `Result<FingerprintKey, KeyError>` (`KeyError` implements `std::error::Error`), and
   `fingerprint` returns a `Fingerprint` that you can print and compare with `==`. The key bytes are used as written:
   no hex decoding and no trimming.
 - The key must be at least 16 bytes and must stay the same across restarts if you want tags to match across time. Different
@@ -133,10 +134,53 @@ assert_eq!(a.fingerprint(&key).to_string().len(), 11); // "fp:" and 8 hex charac
 - The tag is 4 bytes on purpose, so **two different secrets can share a tag**: "same tag" is a hint, not proof, and the tag
   is not a security boundary. Keyed, so a leaked log cannot be tested against guesses without the key.
 
+## Show a whole record, field by field
+
+Enable the feature: `redactant = { version = "0.1", features = ["derive"] }`. `#[derive(Redact)]` asks every field to
+say what it may reveal, and `redacted()` then prints the record safely:
+
+```rust
+# #[cfg(feature = "derive")]
+# fn main() {
+use redactant::{Redact, Secret};
+
+#[derive(Redact)]
+struct Login {
+    #[redact(keep)]
+    role: String,
+    #[redact(fingerprint)]
+    email: String,
+    #[redact]
+    note: String,
+    password: Secret<String>, // a `Secret` field needs no attribute
+}
+
+let login = Login {
+    role: "admin".into(),
+    email: "a@example.com".into(),
+    note: "called twice".into(),
+    password: Secret::new("s3cr3t-token".into()),
+};
+assert_eq!(
+    login.redacted().to_string(),
+    r#"role="admin", email=<redacted>, note=<redacted>, password=<redacted>"#
+);
+# }
+# #[cfg(not(feature = "derive"))]
+# fn main() {}
+```
+
+- `keep` shows the value. The type must implement the marker trait `Keep`: primitives, `String` and containers of them
+  do, `Secret<T>` never does, and your own type opts in with `impl Keep for MyId {}`.
+- `fingerprint` shows the keyed tag when you print with `redacted_with(Context::with_key(&key))` (`redactant::Context`; it returns the same kind of printable view as `redacted()`), and `<redacted>`
+  without a key. `redact` withholds the value. `nested` describes a field whose type also implements `Redact`.
+- A field with no attribute (other than a `Secret`) is a compile error, unless the struct says
+  `#[redact(default = "redact")]` or `#[redact(default = "fingerprint")]`.
+
 ## serde (opt in)
 
-Enable the feature: `redactant = { version = "0.1", features = ["serde"] }`, and add `serde` (with `derive`) yourself; the
-examples also use `serde_json`. `Deserialize` needs `T: AsRef<[u8]>`, so a `Secret<Vec<u8>>` reads from a JSON array of
+Enable the feature: `redactant = { version = "0.1", features = ["serde"] }`, and add `serde = { version = "1", features = ["derive"] }` yourself; the
+examples also use `serde_json = "1"`. `Deserialize` needs `T: AsRef<[u8]>`, so a `Secret<Vec<u8>>` reads from a JSON array of
 numbers.
 
 - `Serialize` writes `"<redacted>"`, never the value, so a config struct holding secrets can be logged as JSON safely

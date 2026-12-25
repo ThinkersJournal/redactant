@@ -205,3 +205,47 @@ fn control_transformed_secret_is_not_found_and_says_so() {
     let encoded = CANARY.replace('-', "%2D");
     assert_eq!(scrubber().clean(&encoded), encoded);
 }
+
+#[test]
+fn control_and_non_printable_characters_are_found_when_escaped() {
+    for value in ["fake\u{1}placeholder", "fake\u{200b}placeholder"] {
+        let quoted = format!("{value:?}");
+        assert!(!quoted.contains(value), "the escaped form must differ");
+        let mut s = Scrubber::new();
+        s.register(&Secret::new(value.to_string())).unwrap();
+        assert!(s.appears_in(&quoted));
+        assert_eq!(s.clean(&quoted), "\"<redacted>\"");
+    }
+}
+
+#[test]
+fn the_longest_match_wins_between_an_escaped_and_a_plain_form() {
+    // The escaped form of the first value starts with the whole of the second.
+    let quoted_value = "fake-value\ntail";
+    let plain_value = r"fake-value\n";
+    for order in [[quoted_value, plain_value], [plain_value, quoted_value]] {
+        let mut s = Scrubber::new();
+        for v in order {
+            s.register(&Secret::new(v.to_string())).unwrap();
+        }
+        assert_eq!(s.clean(r"x fake-value\ntail y"), "x <redacted> y");
+    }
+}
+
+#[test]
+fn register_error_has_exactly_the_three_documented_variants() {
+    // No wildcard arm: a fourth variant stops this file compiling.
+    fn name(e: RegisterError) -> &'static str {
+        match e {
+            RegisterError::Empty => "Empty",
+            RegisterError::TooShort { .. } => "TooShort",
+            RegisterError::NotUtf8 => "NotUtf8",
+        }
+    }
+    let all = [
+        RegisterError::Empty,
+        RegisterError::TooShort { len: 1 },
+        RegisterError::NotUtf8,
+    ];
+    assert_eq!(all.map(name), ["Empty", "TooShort", "NotUtf8"]);
+}

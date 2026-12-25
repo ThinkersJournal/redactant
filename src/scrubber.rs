@@ -2,8 +2,9 @@
 
 //! Removing known secrets from text and error chains (DESIGN section 5).
 //!
-//! Limits, stated as part of the contract: the scrubber only finds the plain bytes of a secret it was told about. A
-//! secret that was transformed first (base64, percent-encoded, truncated, split across lines) is not found.
+//! Limits, stated as part of the contract: the scrubber finds a secret it was told about in two forms, its plain
+//! bytes and its `Debug`-escaped text. A secret transformed any other way (base64, percent-encoded, JSON-escaped where
+//! that differs, truncated, split across lines) is not found.
 
 use crate::secret::{PLACEHOLDER, Secret};
 use core::fmt;
@@ -52,7 +53,8 @@ impl Error for RegisterError {}
 pub struct Scrubber {
     /// The registered values; `clean` takes the longest match, so a secret containing another is removed whole.
     secrets: Vec<Secret<String>>,
-    /// The `Debug`-escaped form of each secret that has one (it holds `"`, `\\` or a control character).
+    /// The `Debug`-escaped form of each secret that has one (it holds `"`, `\\`, a control
+    /// character or a non-printable Unicode character).
     escaped: Vec<Secret<String>>,
 }
 

@@ -150,6 +150,27 @@ fn deserialization_errors_never_include_the_input_value() {
     assert!(contains(format!("{plain:?}").as_bytes(), CANARY));
 }
 
+#[test]
+fn unreadable_input_gives_the_same_fixed_text() {
+    struct FailingReader;
+    impl std::io::Read for FailingReader {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            Err(std::io::Error::other("reader failed"))
+        }
+    }
+    let truncated =
+        serde_json::from_str::<Secret<String>>("\"abc").expect_err("truncated input must fail");
+    let io = serde_json::from_reader::<_, Secret<String>>(FailingReader)
+        .expect_err("a failing reader must fail");
+    for err in [truncated, io] {
+        let msg = err.to_string();
+        assert!(
+            msg.contains("unreadable, incomplete or not this type"),
+            "{msg}"
+        );
+    }
+}
+
 // ---- negative controls ----
 
 #[derive(Serialize)]
@@ -223,4 +244,23 @@ fn control_without_the_guard_the_round_trip_would_be_silent() {
     let plain: String = serde_json::from_str("\"<redacted>\"").unwrap();
     assert_eq!(plain.as_bytes(), b"<redacted>");
     assert!(serde_json::from_str::<Secret<String>>("\"<redacted>\"").is_err());
+}
+
+#[test]
+fn the_readme_names_the_serde_major_versions_this_crate_is_built_with() {
+    let readme = include_str!("../README.md");
+    let manifest = include_str!("../Cargo.toml");
+    for name in ["serde", "serde_json"] {
+        // The first requirement that starts with a digit: a `[features]` entry of the same name does not.
+        let version = manifest
+            .lines()
+            .filter(|l| l.starts_with(&format!("{name} = ")))
+            .filter_map(|l| l.split('"').nth(1))
+            .find(|v| v.starts_with(|c: char| c.is_ascii_digit()))
+            .expect("dependency line");
+        let major = version.split('.').next().expect("major");
+        let short = format!("`{name} = \"{major}\"`");
+        let long = format!("`{name} = {{ version = \"{major}\"");
+        assert!(readme.contains(&short) || readme.contains(&long), "{name}");
+    }
 }
