@@ -191,7 +191,9 @@ assert_eq!(
   does, and your own type opts in with `impl redactant::Keep for MyId {}` (it must be `Debug`, and with the `serde`
   feature also `Serialize`). Fields print in the order they are declared.
 - `fingerprint` shows the keyed tag when you print with `redacted_with(Context::with_key(&key))`, and `<redacted>` without a
-  key. The field's type must be bytes (`AsRef<[u8]>`, such as `String`). `redact` withholds the value, whatever its type.
+  key. The field's type must be bytes (`AsRef<[u8]>`, such as `String`), which a `Secret` is not: `fingerprint` on a
+  `Secret<..>` field does not compile. To show a secret's tag, give the record a `redactant::Fingerprint` field, fill it
+  with `secret.fingerprint(&key)` and mark it `#[redact(nested)]`. `redact` withholds the value, whatever its type.
 - `nested` describes a field whose type also implements `Redact`, including an `Option`, `Vec`, array or map of such types,
   and the key reaches the fields inside, which print under the
   field's name (`primary.country`). A field written as `Secret<..>` needs no attribute; a `Vec<Secret<..>>` or
@@ -205,7 +207,7 @@ With a key, nested records, an `Option` and a map:
 ```rust
 # #[cfg(feature = "derive")]
 # fn main() {
-use redactant::{Context, FingerprintKey, Redact, Secret};
+use redactant::{Context, Fingerprint, FingerprintKey, Redact, Secret};
 use std::collections::BTreeMap;
 
 #[derive(Redact)]
@@ -237,6 +239,8 @@ struct User {
     reason: Option<String>,
     #[redact(nested)]
     primary: Address,
+    #[redact(nested)]
+    password_tag: Fingerprint,
 }
 
 // EXAMPLE ONLY: load the real key at startup, into a `Secret`, and pass its bytes.
@@ -254,13 +258,15 @@ let user = User {
     by_region: BTreeMap::from([("north".into(), Address { country: "NO".into(), street: "2 Example Road".into() })]),
     reason: Some("moved".into()),
     primary: Address { country: "SE".into(), street: "3 Example Way".into() },
+    password_tag: Secret::new(String::from("s3cr3t-password")).fingerprint(&key),
 };
 let line = user.redacted_with(Context::with_key(&key)).to_string();
 let tag = key.tag(b"a@example.com");
+let password_tag = key.tag(b"s3cr3t-password");
 assert_eq!(
     line,
     format!(
-        r#"id=42, email={tag}, addresses[0].country="NL", addresses[0].street=<redacted>, codes[0]=<redacted>, password=<redacted>, old_password=<redacted>, by_region["north"].country="NO", by_region["north"].street=<redacted>, reason=Some("moved"), primary.country="SE", primary.street=<redacted>"#
+        r#"id=42, email={tag}, addresses[0].country="NL", addresses[0].street=<redacted>, codes[0]=<redacted>, password=<redacted>, old_password=<redacted>, by_region["north"].country="NO", by_region["north"].street=<redacted>, reason=Some("moved"), primary.country="SE", primary.street=<redacted>, password_tag={password_tag}"#
     )
 );
 # }
