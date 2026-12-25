@@ -2,7 +2,8 @@
 
 Each trial: a fresh Sonnet reader gets `README.md` and nothing else, writes a first program without building it, and
 reports what it had to guess. The program is then built against the published crate. A trial passes when a reader
-reports no new gap and its program builds. None has passed yet: trial 4's reader reported none but its program did not compile.
+reports no new gap and its program builds. Trial 7 passed. Trial 4 did not: its reader reported
+no gap, but its program did not compile.
 
 | Trial | README read | Build against published 0.1.25 | Gaps reported |
 | --- | --- | --- | --- |
@@ -11,8 +12,8 @@ reports no new gap and its program builds. None has passed yet: trial 4's reader
 | 3 (2026-12-25) | with trial 2's fixes | built, ran, its assertions held, printed lines showed no secret | 2 |
 | 4 (2026-12-25) | with trial 3's fixes | did NOT compile: a generic function over `Secret<T>` lacked `T: Zeroize` | none |
 | 5 (2026-12-25) | with trial 4's fix | built, ran, its assertions held, printed lines showed no secret | 2 |
-| 6 (2026-12-25) | with trial 5's fixes | not yet built | 1 |
-| 7 (2026-12-25) | with trial 6's fix | not yet built | none |
+| 6 (2026-12-25) | with trial 5's fixes | built, ran, its assertions held, printed lines showed no secret | 1 |
+| 7 (2026-12-25) | with trial 6's fix | built, ran, its assertions held, printed lines showed no secret | none |
 
 ## Gaps and what changed in the README
 
