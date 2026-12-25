@@ -77,7 +77,8 @@ Statements of non-goals ("What it does not do") have nothing to test.
 ## Proven by breaking the code
 
 13 breaks, one at a time, on 2026-12-25 at 5497652, after the same tests passed unbroken: 13 red, 0 not red.
-`Deref`, `AsRef` and `Into` were not added back.
+Run at 5497652; later commits change only this census.
+Claim rows with no break: `Deref`, `AsRef`, `Into` (not run).
 
 | Break | Went red |
 | --- | --- |
