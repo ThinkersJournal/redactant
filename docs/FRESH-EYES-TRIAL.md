@@ -1,0 +1,23 @@
+# Fresh-eyes README trials
+
+Each trial: a fresh Sonnet reader gets `README.md` and nothing else, writes a first program without building it, and
+reports what it had to guess. The program is then built against the published crate. A trial passes when a reader
+reports no new gap; none has passed yet.
+
+| Trial | README read | Build against published 0.1.25 | Gaps reported |
+| --- | --- | --- | --- |
+| 1 (2026-12-25) | at 89a449f | built first try, ran, its assertions held, printed lines showed no secret | 8 |
+| 2 (2026-12-25) | with trial 1's fixes | queued, not run | 7 |
+| 3 (2026-12-25) | with trial 2's fixes | not yet built | reader still running |
+
+## Gaps and what changed in the README
+
+Trial 1: using both features together; which containers are `Keep`; `redact` on a non-`String` field; lists of nested or
+secret values; how a nested record prints and whether the key reaches it; how a kept number or list prints; how to
+build and use a `Context`; getting the fingerprint key out of a `Secret`.
+
+Trial 2: where `Keep` is imported from and what it requires; which map types work and how entries print; how an
+`Option` prints; what `FingerprintKey::tag` returns; whether a `RegisterError` message can carry the value; how a
+plain `Secret` field prints with a key; field order.
+
+The fixes are a few sentences and one more README example, which the doctests check.
