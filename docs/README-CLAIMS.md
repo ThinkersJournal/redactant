@@ -2,7 +2,8 @@
 
 Each claim in `README.md`, and the test that checks it. Names are `file::function` under `tests/`; `doctest` means a
 code block in the README, run by `cargo test`; `untested` means no test would go red if the claim stopped being true.
-A listed test has been read, not yet proven by breaking the code.
+The tests in "Proven by breaking the code"
+below went red when the code was broken; every other listed test has only been read.
 
 ## `Secret`
 
@@ -72,3 +73,24 @@ A listed test has been read, not yet proven by breaking the code.
 | The `serialize_with` persisting example | doctest |
 
 Statements of non-goals ("What it does not do") have nothing to test.
+
+## Proven by breaking the code
+
+13 breaks, one at a time, on 2026-12-25 at 5497652, after the same tests passed unbroken: 13 red, 0 not red.
+`Deref`, `AsRef` and `Into` were not added back.
+
+| Break | Went red |
+| --- | --- |
+| `drop` no longer calls `zeroize` | `canary.rs::drop_zeroizes_the_owned_value` |
+| `Debug` prints the value | `canary.rs::display_and_debug_bytes_are_exact` |
+| `Display` prints the value | `canary.rs::display_and_debug_bytes_are_exact` |
+| `Secret` gains `Clone` | `compile_fail.rs::ui` |
+| `Serialize` writes the value | `serde.rs::serialize_writes_the_placeholder_bytes` |
+| The format's own deserialization error passes through | `serde.rs::deserialization_errors_never_include_the_input_value` |
+| The placeholder is accepted on read | `serde.rs::deserializing_the_placeholder_is_a_named_error_not_a_silent_secret` |
+| `clean` returns its input | `scrubber.rs::message_is_cleaned_bytewise` |
+| The escaped form is not registered | `scrubber.rs::a_secret_is_found_in_its_debug_escaped_form` |
+| The shortest match wins | `scrubber.rs::longest_secret_wins_when_one_contains_another` |
+| `clean_error` ignores `source()` | `scrubber.rs::source_chain_is_cleaned` |
+| The fingerprint ignores the key | `fingerprint.rs::differs_across_keys_and_across_values` |
+| The key's `Debug` prints the key | `fingerprint.rs::key_debug_is_blank_and_bytes_exact` |
