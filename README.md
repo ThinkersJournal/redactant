@@ -186,14 +186,15 @@ assert_eq!(
 # fn main() {}
 ```
 
-- `keep` shows the value, printed with `Debug` (`id=42`, `roles=["admin"]`). The type must implement the marker trait `Keep`:
+- `keep` shows the value, printed with `Debug` (`id=42`, `roles=["admin"]`, and `Some("x")` or `None` for a kept `Option`). The type must implement the marker trait `Keep`:
   primitives and `String` do, so do `Option`, `Vec`, arrays, references and tuples (up to four) of them, `Secret<T>` never
   does, and your own type opts in with `impl redactant::Keep for MyId {}` (it must be `Debug`, and with the `serde`
   feature also `Serialize`). Fields print in the order they are declared.
 - `fingerprint` shows the keyed tag when you print with `redacted_with(Context::with_key(&key))`, and `<redacted>` without a
   key. The field's type must be bytes (`AsRef<[u8]>`, such as `String`). `redact` withholds the value, whatever its type.
 - `nested` describes a field whose type also implements `Redact`, including an `Option`, `Vec`, array or map of such types,
-  and the key reaches the fields inside. A field written as `Secret<..>` needs no attribute; a `Vec<Secret<..>>` or
+  and the key reaches the fields inside, which print under the
+  field's name (`primary.country`). A field written as `Secret<..>` needs no attribute; a `Vec<Secret<..>>` or
   `Option<Secret<..>>` needs `#[redact(nested)]`. `Some` prints as the value itself would, and `None` prints nothing.
   The maps are `BTreeMap` and `HashMap`: keys are shown (`by_region["north"]`), so the key type must be `Keep`.
 - Any other field with no attribute is a compile error, unless the struct says `#[redact(default = "redact")]` or
@@ -232,6 +233,10 @@ struct User {
     new_password: Option<Secret<String>>,
     #[redact(nested)]
     by_region: BTreeMap<String, Address>,
+    #[redact(keep)]
+    reason: Option<String>,
+    #[redact(nested)]
+    primary: Address,
 }
 
 // EXAMPLE ONLY: load the real key at startup, into a `Secret`, and pass its bytes.
@@ -247,13 +252,15 @@ let user = User {
     old_password: Some(Secret::new("s3cr3t-old".into())),
     new_password: None, // prints nothing
     by_region: BTreeMap::from([("north".into(), Address { country: "NO".into(), street: "2 Example Road".into() })]),
+    reason: Some("moved".into()),
+    primary: Address { country: "SE".into(), street: "3 Example Way".into() },
 };
 let line = user.redacted_with(Context::with_key(&key)).to_string();
 let tag = key.tag(b"a@example.com");
 assert_eq!(
     line,
     format!(
-        r#"id=42, email={tag}, addresses[0].country="NL", addresses[0].street=<redacted>, codes[0]=<redacted>, password=<redacted>, old_password=<redacted>, by_region["north"].country="NO", by_region["north"].street=<redacted>"#
+        r#"id=42, email={tag}, addresses[0].country="NL", addresses[0].street=<redacted>, codes[0]=<redacted>, password=<redacted>, old_password=<redacted>, by_region["north"].country="NO", by_region["north"].street=<redacted>, reason=Some("moved"), primary.country="SE", primary.street=<redacted>"#
     )
 );
 # }

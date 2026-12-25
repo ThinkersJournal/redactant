@@ -10,7 +10,7 @@ reports no new gap and its program builds. None has passed yet: trial 4's reader
 | 2 (2026-12-25) | with trial 1's fixes | built, ran, its assertions held, printed lines showed no secret | 7 |
 | 3 (2026-12-25) | with trial 2's fixes | built, ran, its assertions held, printed lines showed no secret | 2 |
 | 4 (2026-12-25) | with trial 3's fixes | did NOT compile: a generic function over `Secret<T>` lacked `T: Zeroize` | none |
-| 5 (2026-12-25) | with trial 4's fix | not yet built | reader still running |
+| 5 (2026-12-25) | with trial 4's fix | not yet built | 2 |
 
 ## Gaps and what changed in the README
 
@@ -25,5 +25,7 @@ plain `Secret` field prints with a key; field order.
 Trial 3: the signature of `clean_or_drop`; whether `clean_debug` means `{:?}` or `{:#?}`.
 
 Trial 4: found by the build, not by the reader: that `Secret<T>` requires `T: Zeroize`.
+
+Trial 5: how a kept `Option` prints; the path prefix of a single nested record.
 
 The fixes are a few sentences and one more README example, which the doctests check (10 of 10 passed at 054723f).
