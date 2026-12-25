@@ -270,3 +270,9 @@ fn the_readme_serde_section_names_the_manifests_major_versions() {
         );
     }
 }
+
+#[test]
+fn a_byte_secret_reads_from_a_json_array_of_numbers() {
+    let s: Secret<Vec<u8>> = serde_json::from_str("[115,51,99,114]").unwrap();
+    assert_eq!(s.expose().as_slice(), b"s3cr");
+}

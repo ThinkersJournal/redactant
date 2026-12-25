@@ -24,13 +24,13 @@ A listed test has been read, not yet proven by breaking the code.
 | `clean_error` joins the `source()` chain with `": "` and cleans it | `scrubber.rs::source_chain_is_cleaned` |
 | `clean_debug` cleans a `Debug` rendering | `scrubber.rs::debug_of_wrapped_error_is_cleaned` |
 | `register` takes `Secret<String>` and `Secret<Vec<u8>>` | `scrubber.rs::byte_secrets_are_accepted_and_non_utf8_is_refused_by_name` |
-| ... and any `Secret<T>` with `T: AsRef<[u8]>` (a caller's own type) | untested |
+| ... and any `Secret<T>` with `T: AsRef<[u8]>` (a caller's own type) | `scrubber.rs::a_callers_own_byte_type_can_be_registered` |
 | The scrubber's own copy is wiped when it is dropped | untested |
-| `RegisterError` implements `std::error::Error`, so `?` works | untested |
+| `RegisterError` implements `std::error::Error`, so `?` works | `scrubber.rs::both_refusal_errors_work_with_the_question_mark` |
 | `RegisterError` has exactly `Empty`, `TooShort { len }`, `NotUtf8` | `scrubber.rs::register_error_has_exactly_the_three_documented_variants` |
 | Refuses empty, under 4 bytes, non-UTF-8 | `scrubber.rs::short_and_empty_secrets_are_refused_with_a_named_error`, `scrubber.rs::byte_secrets_are_accepted_and_non_utf8_is_refused_by_name` |
 | A refusal keeps what was registered before | `scrubber.rs::a_refusal_keeps_what_was_registered_before_it` |
-| A refused secret is not scrubbed | untested |
+| A refused secret is not scrubbed | `scrubber.rs::a_refused_secret_is_not_scrubbed` |
 | A transformed secret is not found (the stated limit) | `scrubber.rs::control_transformed_secret_is_not_found_and_says_so` (percent-encoding only; base64, truncation and line splits untested) |
 | `clean_or_drop` returns the message or the fixed replacement | `scrubber.rs::clean_or_drop_matches_configurant_bytes` |
 | The startup pattern registers two of three | doctest |
@@ -43,9 +43,9 @@ A listed test has been read, not yet proven by breaking the code.
 | Different keys give different tags | `fingerprint.rs::differs_across_keys_and_across_values` |
 | 11 characters, `fp:` and 8 hex (a 4-byte tag) | `fingerprint.rs::shape_is_fp_colon_eight_lowercase_hex` |
 | Key under 16 bytes is refused | `fingerprint.rs::short_key_is_refused_with_a_named_error` |
-| `KeyError` implements `std::error::Error` | untested |
-| Key bytes are used as written (no hex decoding, no trimming) | untested through `FingerprintKey::new` (`src/fingerprint.rs::matches_rfc_4231_case_2` pins the primitive on raw bytes) |
-| Tags match across restarts | untested as such (the same RFC 4231 case fixes the output for one input) |
+| `KeyError` implements `std::error::Error` | `scrubber.rs::both_refusal_errors_work_with_the_question_mark` |
+| Key bytes are used as written (no hex decoding, no trimming) | `fingerprint.rs::key_bytes_are_used_as_written` |
+| Tags match across restarts | `fingerprint.rs::key_bytes_are_used_as_written` (the tag equals an independently computed HMAC) |
 
 ## Records (`derive`)
 
@@ -64,7 +64,7 @@ A listed test has been read, not yet proven by breaking the code.
 | Claim | Checked by |
 | --- | --- |
 | The named major versions of `serde` and `serde_json` | `serde.rs::the_readme_serde_section_names_the_manifests_major_versions` |
-| `Secret<Vec<u8>>` reads from a JSON array of numbers | untested |
+| `Secret<Vec<u8>>` reads from a JSON array of numbers | `serde.rs::a_byte_secret_reads_from_a_json_array_of_numbers` |
 | `Serialize` writes `"<redacted>"` | `serde.rs::serialize_writes_the_placeholder_bytes`, `serde.rs::serialize_nested_never_leaks` |
 | `Deserialize` reads the value | `serde.rs::deserialize_reads_the_value_into_a_secret` |
 | Deserialization errors never include the input value | `serde.rs::deserialization_errors_never_include_the_input_value` (a set of cases, not a proof), `serde.rs::unreadable_input_gives_the_same_fixed_text` |
