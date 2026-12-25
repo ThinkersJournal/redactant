@@ -247,8 +247,11 @@ fn control_without_the_guard_the_round_trip_would_be_silent() {
 }
 
 #[test]
-fn the_readme_names_the_serde_major_versions_this_crate_is_built_with() {
+fn the_readme_serde_section_names_the_manifests_major_versions() {
     let readme = include_str!("../README.md");
+    let start = readme.find("## serde (opt in)").expect("serde section");
+    let rest = &readme[start + 2..];
+    let section = &rest[..rest.find("\n## ").unwrap_or(rest.len())];
     let manifest = include_str!("../Cargo.toml");
     for name in ["serde", "serde_json"] {
         // The first requirement that starts with a digit: a `[features]` entry of the same name does not.
@@ -261,6 +264,9 @@ fn the_readme_names_the_serde_major_versions_this_crate_is_built_with() {
         let major = version.split('.').next().expect("major");
         let short = format!("`{name} = \"{major}\"`");
         let long = format!("`{name} = {{ version = \"{major}\"");
-        assert!(readme.contains(&short) || readme.contains(&long), "{name}");
+        assert!(
+            section.contains(&short) || section.contains(&long),
+            "{name}"
+        );
     }
 }

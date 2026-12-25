@@ -62,7 +62,7 @@ assert_eq!(scrubber.clean("token=s3cr3t-token"), "token=<redacted>");
 - `register` takes a `Secret<String>`, a `Secret<Vec<u8>>`, or any `Secret<T>` where `T: AsRef<[u8]>` and the bytes are
   valid UTF-8. The scrubber keeps its own copy, wiped when the scrubber is dropped. `RegisterError` implements
   `std::error::Error`, so `?` works. `register` returns `Result<(), RegisterError>`; the error has exactly the variants `Empty`, `TooShort { len }` and `NotUtf8`.
-- `clean(&str)`, `clean_error(&dyn Error)` and `clean_debug(&value)` each return a new `String`.
+- `clean(&str)`, `clean_error(&(dyn Error + 'static))` and `clean_debug(&value)` each return a new `String`.
 - A refused secret is **not** scrubbed: if you log the refusal and carry on, text that quotes that secret passes through.
 - **It refuses what it cannot do safely, by name, and keeps what you registered before:** an empty secret, one under 4 bytes
   (it would blank ordinary words), or non-UTF-8 bytes. Decide whether a refusal should fail startup or just be logged:
