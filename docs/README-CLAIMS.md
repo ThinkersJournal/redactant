@@ -84,6 +84,10 @@ from the saved output, all 8 case verdicts each. `Deref` was run again at 637d31
 8 of 8 verdicts, 3 not ok (`ui/deref.rs` and `ui/clone.rs` compiled; `ui/as_ref.rs` still failed to compile, with a
 different error from the recorded one), after the unbroken suite gave 8 ok.
 
+Why `ui/as_ref.rs` goes red under the `Deref` break: `s.as_ref()` now reaches the inner `String` through `Deref`.
+Recorded error: ``E0599: no method named `as_ref` found for struct `Secret<T>` in the current scope``. Error with the
+break: ``E0277: the trait bound `String: AsRef<String>` is not satisfied``. Without the break the case is ok.
+
 | Break | Went red |
 | --- | --- |
 | `drop` no longer calls `zeroize` | `canary.rs::drop_zeroizes_the_owned_value` |
@@ -99,6 +103,6 @@ different error from the recorded one), after the unbroken suite gave 8 ok.
 | `clean_error` ignores `source()` | `scrubber.rs::source_chain_is_cleaned` |
 | The fingerprint ignores the key | `fingerprint.rs::differs_across_keys_and_across_values` |
 | The key's `Debug` prints the key | `fingerprint.rs::key_debug_is_blank_and_bytes_exact` |
-| `Secret` gains `Deref` | `compile_fail.rs::ui`: `ui/deref.rs` compiled (`ui/clone.rs` too; `ui/as_ref.rs` gave a different error) |
+| `Secret` gains `Deref` | `compile_fail.rs::ui`: `ui/deref.rs` compiled; this break also turns `ui/clone.rs` (compiled) and `ui/as_ref.rs` (different error) red |
 | `Secret` gains `AsRef` | `compile_fail.rs::ui`: `ui/as_ref.rs` compiled |
 | `Secret<String>` converts into `String` | `compile_fail.rs::ui`: `ui/into.rs` compiled |
