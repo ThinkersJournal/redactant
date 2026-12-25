@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.26 — fix: one deserialization error text that names no cause; module docs and tests
+
+The fixed message for a failed `Secret<T>` deserialize now says the input is unreadable, incomplete or not this type,
+and the docs state that the format's error category is not kept. The `scrubber` module docs name both forms it finds.
+The README now describes `#[derive(Redact)]` and names the `Scrubber` and `FingerprintKey` signatures. New tests cover truncated input, a failing reader, control and non-printable characters, overlapping secrets and the
+exact redacted output of containers and `schema()`.
+
 ## 0.1.25 — fix: deserialization errors never include the input value; the scrubber also finds escaped secrets
 
 A failed `Secret<T>` deserialize reports a fixed message. `Scrubber` also finds a registered secret in its Rust
