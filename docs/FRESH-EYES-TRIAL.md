@@ -8,7 +8,7 @@ reports no new gap; none has passed yet.
 | --- | --- | --- | --- |
 | 1 (2026-12-25) | at 89a449f | built first try, ran, its assertions held, printed lines showed no secret | 8 |
 | 2 (2026-12-25) | with trial 1's fixes | queued, not run | 7 |
-| 3 (2026-12-25) | with trial 2's fixes | not yet built | reader still running |
+| 3 (2026-12-25) | with trial 2's fixes | not yet built | 2 |
 
 ## Gaps and what changed in the README
 
@@ -19,5 +19,7 @@ build and use a `Context`; getting the fingerprint key out of a `Secret`.
 Trial 2: where `Keep` is imported from and what it requires; which map types work and how entries print; how an
 `Option` prints; what `FingerprintKey::tag` returns; whether a `RegisterError` message can carry the value; how a
 plain `Secret` field prints with a key; field order.
+
+Trial 3: the signature of `clean_or_drop`; whether `clean_debug` means `{:?}` or `{:#?}`.
 
 The fixes are a few sentences and one more README example, which the doctests check.

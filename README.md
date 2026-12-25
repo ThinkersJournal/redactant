@@ -58,7 +58,7 @@ assert_eq!(scrubber.clean("token=s3cr3t-token"), "token=<redacted>");
 ```
 
 - `clean_error` renders the error and every `source()` below it joined with `": "` (`connect failed: bad token <redacted>`)
-  and cleans the result; `clean_debug` cleans a `Debug` rendering.
+  and cleans the result; `clean_debug` cleans the `{:?}` rendering (not `{:#?}`).
 - `register` takes a `Secret<String>`, a `Secret<Vec<u8>>`, or any `Secret<T>` where `T: AsRef<[u8]>` and the bytes are
   valid UTF-8. The scrubber keeps its own copy, wiped when the scrubber is dropped. `RegisterError` implements
   `std::error::Error`, so `?` works. `register` returns `Result<(), RegisterError>`; the error has exactly the variants `Empty`, `TooShort { len }` and `NotUtf8`. Its message never includes the refused value.
@@ -79,7 +79,7 @@ assert!(scrubber.is_empty()); // nothing was registered, and the scrubber is sti
 - It finds each registered secret as written and in its Rust `Debug`-escaped form (`"` as `\"`, a newline as `\n`).
 - **Limit:** it finds only those two forms of a secret you registered. A secret that was base64- or URL-encoded, truncated or split
   across lines before it reached the text is not found. It cannot redact a value it was never told about.
-- If you would rather drop a whole message than edit it, `clean_or_drop` returns the message unchanged when no secret is in it,
+- If you would rather drop a whole message than edit it, `clean_or_drop(&str)` returns a `String`: the message unchanged when no secret is in it,
   and `<redacted>: the message quoted a secret value` when one is.
 - **Binary secrets** (bytes that are not valid UTF-8) are refused with `RegisterError::NotUtf8`: the scrubber cleans text, so it
   could never find them as written. If such a secret reaches your logs as hex or base64, register that encoded form as its own
