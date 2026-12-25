@@ -77,8 +77,8 @@ Statements of non-goals ("What it does not do") have nothing to test.
 ## Proven by breaking the code
 
 13 breaks, one at a time, on 2026-12-25 at 5497652, after the same tests passed unbroken: 13 red, 0 not red.
-Run at 5497652; later commits change only this census.
-Claim rows with no break: `Deref`, `AsRef`, `Into` (not run).
+The first 13 ran at 5497652; `Deref`, `AsRef` and `Into` ran at 4cc69ef, after the unbroken suite passed: 3 red.
+The code under test is the same at both.
 
 | Break | Went red |
 | --- | --- |
@@ -95,3 +95,6 @@ Claim rows with no break: `Deref`, `AsRef`, `Into` (not run).
 | `clean_error` ignores `source()` | `scrubber.rs::source_chain_is_cleaned` |
 | The fingerprint ignores the key | `fingerprint.rs::differs_across_keys_and_across_values` |
 | The key's `Debug` prints the key | `fingerprint.rs::key_debug_is_blank_and_bytes_exact` |
+| `Secret` gains `Deref` | `compile_fail.rs::ui`: `ui/deref.rs` compiled (`ui/clone.rs` too) |
+| `Secret` gains `AsRef` | `compile_fail.rs::ui`: `ui/as_ref.rs` compiled |
+| `Secret<String>` converts into `String` | `compile_fail.rs::ui`: `ui/into.rs` compiled |
