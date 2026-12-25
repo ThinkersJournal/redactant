@@ -2,14 +2,15 @@
 
 Each trial: a fresh Sonnet reader gets `README.md` and nothing else, writes a first program without building it, and
 reports what it had to guess. The program is then built against the published crate. A trial passes when a reader
-reports no new gap and its program builds. Trial 4's reader reported none; its program is not yet built.
+reports no new gap and its program builds. None has passed yet: trial 4's reader reported none but its program did not compile.
 
 | Trial | README read | Build against published 0.1.25 | Gaps reported |
 | --- | --- | --- | --- |
 | 1 (2026-12-25) | at 89a449f | built first try, ran, its assertions held, printed lines showed no secret | 8 |
 | 2 (2026-12-25) | with trial 1's fixes | built, ran, its assertions held, printed lines showed no secret | 7 |
-| 3 (2026-12-25) | with trial 2's fixes | not yet built | 2 |
-| 4 (2026-12-25) | with trial 3's fixes | not yet built | none |
+| 3 (2026-12-25) | with trial 2's fixes | built, ran, its assertions held, printed lines showed no secret | 2 |
+| 4 (2026-12-25) | with trial 3's fixes | did NOT compile: a generic function over `Secret<T>` lacked `T: Zeroize` | none |
+| 5 (2026-12-25) | with trial 4's fix | not yet built | reader still running |
 
 ## Gaps and what changed in the README
 
@@ -22,5 +23,7 @@ Trial 2: where `Keep` is imported from and what it requires; which map types wor
 plain `Secret` field prints with a key; field order.
 
 Trial 3: the signature of `clean_or_drop`; whether `clean_debug` means `{:?}` or `{:#?}`.
+
+Trial 4: found by the build, not by the reader: that `Secret<T>` requires `T: Zeroize`.
 
 The fixes are a few sentences and one more README example, which the doctests check (10 of 10 passed at 054723f).

@@ -40,6 +40,20 @@ let header = format!("Bearer {}", token.expose()); // goes to the wire, not to a
 assert_eq!(header, "Bearer s3cr3t-token");
 ```
 
+`Secret<T>` needs `T: zeroize::Zeroize`, so that it can wipe the value: `String`, `Vec<u8>`, byte arrays and your own type
+that implements it all qualify. Code that is generic over a secret must repeat that bound (add `zeroize = "1"` to name it):
+
+```rust
+use redactant::Secret;
+use zeroize::Zeroize;
+
+fn length<T: Zeroize + AsRef<[u8]>>(secret: &Secret<T>) -> usize {
+    secret.expose().as_ref().len()
+}
+
+assert_eq!(length(&Secret::new(String::from("s3cr3t-token"))), 12);
+```
+
 ## Scrub an error message
 
 A library error often quotes the very value that was wrong. Register your secrets once, then clean anything you are about to
@@ -59,8 +73,8 @@ assert_eq!(scrubber.clean("token=s3cr3t-token"), "token=<redacted>");
 
 - `clean_error` renders the error and every `source()` below it joined with `": "` (`connect failed: bad token <redacted>`)
   and cleans the result; `clean_debug` cleans the `{:?}` rendering (not `{:#?}`).
-- `register` takes a `Secret<String>`, a `Secret<Vec<u8>>`, or any `Secret<T>` where `T: AsRef<[u8]>` and the bytes are
-  valid UTF-8. The scrubber keeps its own copy, wiped when the scrubber is dropped. `RegisterError` implements
+- `register` takes a `Secret<String>`, a `Secret<Vec<u8>>`, or any `Secret<T>` where `T: Zeroize + AsRef<[u8]>` and
+  the bytes are valid UTF-8. The scrubber keeps its own copy, wiped when the scrubber is dropped. `RegisterError` implements
   `std::error::Error`, so `?` works. `register` returns `Result<(), RegisterError>`; the error has exactly the variants `Empty`, `TooShort { len }` and `NotUtf8`. Its message never includes the refused value.
 - `clean(&str)`, `clean_error(&(dyn Error + 'static))` and `clean_debug(&value)` each return a new `String`.
 - A refused secret is **not** scrubbed: if you log the refusal and carry on, text that quotes that secret passes through.
