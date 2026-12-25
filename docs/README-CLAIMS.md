@@ -1,0 +1,74 @@
+# README claims census
+
+Each claim in `README.md`, and the test that checks it. Names are `file::function` under `tests/`; `doctest` means a
+code block in the README, run by `cargo test`; `untested` means no test would go red if the claim stopped being true.
+A listed test has been read, not yet proven by breaking the code.
+
+## `Secret`
+
+| Claim | Checked by |
+| --- | --- |
+| Prints as `<redacted>` / `Secret(<redacted>)`, also nested | `canary.rs::display_and_debug_bytes_are_exact`, `canary.rs::nested_never_leaks` |
+| `expose()` returns the stored value | `canary.rs::expose_is_the_only_way_to_the_value` |
+| No `Clone`, `Deref`, `AsRef` or `Into<T>` | `compile_fail.rs::ui` (`ui/clone.rs`, `ui/deref.rs`, `ui/as_ref.rs`, `ui/into.rs`) |
+| Wipes its memory when dropped | `canary.rs::drop_zeroizes_the_owned_value` (checks the call to `zeroize`; the wiping is `zeroize`'s own contract) |
+| Needs Rust 1.88 or newer | untested (CI uses stable and 1.99.1) |
+| Without the `serde` feature, a struct deriving `Serialize` around a `Secret` does not compile | untested |
+
+## Scrubber
+
+| Claim | Checked by |
+| --- | --- |
+| Removes a registered secret as written | `scrubber.rs::message_is_cleaned_bytewise` |
+| Also in its `Debug`-escaped form | `scrubber.rs::a_secret_is_found_in_its_debug_escaped_form`, `scrubber.rs::control_and_non_printable_characters_are_found_when_escaped` |
+| `clean_error` joins the `source()` chain with `": "` and cleans it | `scrubber.rs::source_chain_is_cleaned` |
+| `clean_debug` cleans a `Debug` rendering | `scrubber.rs::debug_of_wrapped_error_is_cleaned` |
+| `register` takes `Secret<String>` and `Secret<Vec<u8>>` | `scrubber.rs::byte_secrets_are_accepted_and_non_utf8_is_refused_by_name` |
+| ... and any `Secret<T>` with `T: AsRef<[u8]>` (a caller's own type) | untested |
+| The scrubber's own copy is wiped when it is dropped | untested |
+| `RegisterError` implements `std::error::Error`, so `?` works | untested |
+| `RegisterError` has exactly `Empty`, `TooShort { len }`, `NotUtf8` | `scrubber.rs::register_error_has_exactly_the_three_documented_variants` |
+| Refuses empty, under 4 bytes, non-UTF-8 | `scrubber.rs::short_and_empty_secrets_are_refused_with_a_named_error`, `scrubber.rs::byte_secrets_are_accepted_and_non_utf8_is_refused_by_name` |
+| A refusal keeps what was registered before | `scrubber.rs::a_refusal_keeps_what_was_registered_before_it` |
+| A refused secret is not scrubbed | untested |
+| A transformed secret is not found (the stated limit) | `scrubber.rs::control_transformed_secret_is_not_found_and_says_so` (percent-encoding only; base64, truncation and line splits untested) |
+| `clean_or_drop` returns the message or the fixed replacement | `scrubber.rs::clean_or_drop_matches_configurant_bytes` |
+| The startup pattern registers two of three | doctest |
+
+## Fingerprint
+
+| Claim | Checked by |
+| --- | --- |
+| Same secret and key give the same tag | `fingerprint.rs::stable_for_one_key_and_value` |
+| Different keys give different tags | `fingerprint.rs::differs_across_keys_and_across_values` |
+| 11 characters, `fp:` and 8 hex (a 4-byte tag) | `fingerprint.rs::shape_is_fp_colon_eight_lowercase_hex` |
+| Key under 16 bytes is refused | `fingerprint.rs::short_key_is_refused_with_a_named_error` |
+| `KeyError` implements `std::error::Error` | untested |
+| Key bytes are used as written (no hex decoding, no trimming) | untested through `FingerprintKey::new` (`src/fingerprint.rs::matches_rfc_4231_case_2` pins the primitive on raw bytes) |
+| Tags match across restarts | untested as such (the same RFC 4231 case fixes the output for one input) |
+
+## Records (`derive`)
+
+| Claim | Checked by |
+| --- | --- |
+| The `Login` example prints as shown | `derive.rs::the_readme_example_prints_what_the_readme_says`, doctest |
+| `keep` needs `Keep`; `Secret<T>` never has it | `compile_fail_derive.rs::ui` (`ui-derive/keep_secret.rs`, `ui-derive/keep_user_type.rs`) |
+| Primitives, `String` and containers are `Keep`; a user type opts in | `redact_canary.rs::keep_is_implemented_for_the_documented_types_and_a_user_type_opts_in` |
+| `fingerprint` shows a tag with a key, `<redacted>` without | `derive.rs::d3_d4_fingerprint_with_and_without_a_key` |
+| `redact` withholds; `nested` descends | `derive.rs::d1_d2_d5_paths_and_dispositions_through_the_derive` |
+| A field with no attribute is a compile error | `compile_fail_derive.rs::ui` (`ui-derive/unannotated.rs`) |
+| `#[redact(default = "redact" / "fingerprint")]` | `derive.rs::struct_default_redact_covers_unannotated_fields_and_explicit_wins`, `derive.rs::enum_defaults_apply_per_variant_and_the_schema_names_every_variant` |
+
+## serde
+
+| Claim | Checked by |
+| --- | --- |
+| The named major versions of `serde` and `serde_json` | `serde.rs::the_readme_serde_section_names_the_manifests_major_versions` |
+| `Secret<Vec<u8>>` reads from a JSON array of numbers | untested |
+| `Serialize` writes `"<redacted>"` | `serde.rs::serialize_writes_the_placeholder_bytes`, `serde.rs::serialize_nested_never_leaks` |
+| `Deserialize` reads the value | `serde.rs::deserialize_reads_the_value_into_a_secret` |
+| Deserialization errors never include the input value | `serde.rs::deserialization_errors_never_include_the_input_value` (a set of cases, not a proof), `serde.rs::unreadable_input_gives_the_same_fixed_text` |
+| Reading `"<redacted>"` back is an error | `serde.rs::deserializing_the_placeholder_is_a_named_error_not_a_silent_secret` |
+| The `serialize_with` persisting example | doctest |
+
+Statements of non-goals ("What it does not do") have nothing to test.
