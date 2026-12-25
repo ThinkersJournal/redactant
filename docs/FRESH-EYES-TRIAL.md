@@ -33,5 +33,5 @@ Trial 5: how a kept `Option` prints; the path prefix of a single nested record.
 
 Trial 6: whether `fingerprint` works on a `Secret` field (it does not; the README now says what to do instead).
 
-The fixes are a few sentences and one more README example, which the doctests check (11 of 11 passed at f08557d, with 13 of 13 `serde` tests; a `Fingerprint` field compiled and ran, and
+The fixes are a few sentences and two more README examples, which the doctests check (11 of 11 passed at f08557d, with 13 of 13 `serde` tests; a `Fingerprint` field compiled and ran, and
 `fingerprint` on a `Secret` field failed to compile).
