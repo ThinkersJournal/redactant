@@ -30,7 +30,7 @@ A listed test has been read, not yet proven by breaking the code.
 | `RegisterError` has exactly `Empty`, `TooShort { len }`, `NotUtf8` | `scrubber.rs::register_error_has_exactly_the_three_documented_variants` |
 | Refuses empty, under 4 bytes, non-UTF-8 | `scrubber.rs::short_and_empty_secrets_are_refused_with_a_named_error`, `scrubber.rs::byte_secrets_are_accepted_and_non_utf8_is_refused_by_name` |
 | A refusal keeps what was registered before | `scrubber.rs::a_refusal_keeps_what_was_registered_before_it` |
-| A refused secret is not scrubbed | `scrubber.rs::a_refused_secret_is_not_scrubbed` |
+| A refused secret is not scrubbed | `scrubber.rs::a_refused_secret_is_not_scrubbed` (the too-short refusal; an empty or non-UTF-8 value cannot appear in text as written) |
 | A transformed secret is not found (the stated limit) | `scrubber.rs::control_transformed_secret_is_not_found_and_says_so` (percent-encoding only; base64, truncation and line splits untested) |
 | `clean_or_drop` returns the message or the fixed replacement | `scrubber.rs::clean_or_drop_matches_configurant_bytes` |
 | The startup pattern registers two of three | doctest |
