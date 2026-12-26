@@ -66,6 +66,19 @@ fn debug_of_wrapped_error_is_cleaned() {
 }
 
 #[test]
+fn clean_debug_cleans_the_one_line_rendering_not_the_pretty_one() {
+    let e = Outer(Inner(CANARY.into()));
+    let sc = scrubber();
+    let one_line = format!("{e:?}");
+    let pretty = format!("{e:#?}");
+    // Control: the two renderings differ, so the assertions below tell them apart.
+    assert_ne!(one_line, pretty);
+    assert!(pretty.contains('\n') && !one_line.contains('\n'));
+    assert_eq!(sc.clean_debug(&e), sc.clean(&one_line));
+    assert_ne!(sc.clean_debug(&e), sc.clean(&pretty));
+}
+
+#[test]
 fn longest_secret_wins_when_one_contains_another() {
     let mut s = Scrubber::new();
     s.register(&Secret::new("hunter2".to_string())).unwrap();
