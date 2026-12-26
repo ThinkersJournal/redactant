@@ -14,8 +14,8 @@ below went red when the code was broken; every other listed test has only been r
 | `expose()` returns the stored value | `canary.rs::expose_is_the_only_way_to_the_value` |
 | No `Clone`, `Deref`, `AsRef` or `Into<T>` | `compile_fail.rs::ui` (`ui/clone.rs`, `ui/deref.rs`, `ui/as_ref.rs`, `ui/into.rs`) |
 | Wipes its memory when dropped | `canary.rs::drop_zeroizes_the_owned_value` (checks the call to `zeroize`; the wiping is `zeroize`'s own contract) |
-| Needs Rust 1.88 or newer | untested (CI uses stable and 1.99.1) |
-| Without the `serde` feature, a struct deriving `Serialize` around a `Secret` does not compile | untested |
+| Needs Rust 1.88 or newer | CI step `Rust 1.88 floor` (the libraries build on 1.88; that an older one fails is not checked) |
+| Without the `serde` feature, a struct deriving `Serialize` around a `Secret` does not compile | `tools/check-serde-off.sh` on `serde-off/`, in CI (the `Serialize` half, not `Deserialize`) |
 
 ## Scrubber
 

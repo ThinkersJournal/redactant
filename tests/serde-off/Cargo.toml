@@ -1,0 +1,16 @@
+# Checks one README sentence: without the `serde` feature, a struct deriving `Serialize` around a `Secret` does not
+# compile. CI runs tools/check-serde-off.sh. Its own workspace, so the self dev-dependency of redactant cannot turn
+# `serde` on here.
+[package]
+name = "serde-off"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[features]
+serde = ["redactant/serde"]
+
+[dependencies]
+redactant = { path = "../.." }
+serde = { version = "1.0.230", features = ["derive"] }
