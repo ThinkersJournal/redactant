@@ -1,6 +1,16 @@
 # Design note: tagging a `Secret` field from the derive (ROADMAP row 8)
 
-Status: options only. Nothing here is decided or built.
+Status: decided 2026-12-25 (cluster PM): **A, keep it as it is.** No `Context` method and no public API addition.
+Reopen when a named consumer asks for a fingerprint of a `Secret` field (an issue or a lane request naming the use).
+
+**What C would have added.** One public method on `Context` that takes a `&Secret<T>` and returns a `Disposition`, so that
+`#[redact(fingerprint)]` would compile on a `Secret` field. The value would be read inside the crate and the tag would
+follow the key given to the `Context`. It is new public API that would have to be kept, and it would not cover
+`Option<Secret<..>>` or `Vec<Secret<..>>`.
+
+**The secrecy risk of a fingerprint.** A tag is not the secret, but it is not nothing. A reader of the log can tell which
+lines used the same secret and when it changed. Someone who also holds the key can test guesses against the tag, which
+is a real risk for a PIN or a chosen password.
 
 ## What exists today
 
