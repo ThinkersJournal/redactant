@@ -45,13 +45,22 @@ fn a_self_containing_type_has_a_finite_schema() {
 
 #[test]
 fn two_types_containing_each_other_have_a_finite_schema() {
-    assert_eq!(Ping::schema(), "Ping{next:nested([Pong{back:nested([<recursive>]),}]),}");
-    assert_eq!(Pong::schema(), "Pong{back:nested([Ping{next:nested([<recursive>]),}]),}");
+    assert_eq!(
+        Ping::schema(),
+        "Ping{next:nested([Pong{back:nested([<recursive>]),}]),}"
+    );
+    assert_eq!(
+        Pong::schema(),
+        "Pong{back:nested([Ping{next:nested([<recursive>]),}]),}"
+    );
 }
 
 #[test]
 fn the_same_type_twice_side_by_side_is_not_recursion() {
-    assert_eq!(Outer::schema(), "Outer{f:nested(Flat{a:keep,}),g:nested(Flat{a:keep,}),}");
+    assert_eq!(
+        Outer::schema(),
+        "Outer{f:nested(Flat{a:keep,}),g:nested(Flat{a:keep,}),}"
+    );
 }
 
 #[test]
