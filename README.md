@@ -26,7 +26,8 @@ assert_eq!(token.expose(), "s3cr3t-token"); // the only way to the value
 ```
 
 There is deliberately no `Clone`, `Deref`, `AsRef` or `Into<T>` on `Secret`: each would let the value out without the word
-`expose` appearing.
+`expose` appearing. `Secret` has no `==` either, and this crate offers no constant-time comparison: to check an incoming
+token against a secret, use a crate made for that on the two byte slices.
 
 ## Use the value
 
@@ -77,6 +78,8 @@ assert_eq!(scrubber.clean("token=s3cr3t-token"), "token=<redacted>");
   the bytes are valid UTF-8. The scrubber keeps its own copy, wiped when the scrubber is dropped. `RegisterError` implements
   `std::error::Error`, so `?` works. `register` returns `Result<(), RegisterError>`; the error has exactly the variants `Empty`, `TooShort { len }` and `NotUtf8`. Its message never includes the refused value.
 - `clean(&str)`, `clean_error(&(dyn Error + 'static))` and `clean_debug(&value)` each return a new `String`.
+- `{:?}` of a `Scrubber` prints only how many secrets it holds, `{:?}` of a `FingerprintKey` is blank, and a `KeyError`
+  carries the key's length, never its bytes. A `FingerprintKey` wipes its copy of the key when dropped.
 - A refused secret is **not** scrubbed: if you log the refusal and carry on, text that quotes that secret passes through.
 - **It refuses what it cannot do safely, by name, and keeps what you registered before:** an empty secret, one under 4 bytes
   (it would blank ordinary words), or non-UTF-8 bytes. Decide whether a refusal should fail startup or just be logged:
@@ -122,7 +125,8 @@ assert_eq!(problems.len(), 1);
 
 ## Tell two log lines apart without showing the secret
 
-A fingerprint is a short, keyed tag: the same secret under the same key always gives the same tag.
+A fingerprint is a short, keyed tag (the first 4 bytes of HMAC-SHA-256): the same secret under the same key gives the
+same tag.
 
 ```rust
 use redactant::{FingerprintKey, Secret};
@@ -152,7 +156,9 @@ assert_eq!(a.fingerprint(&key).to_string().len(), 11); // "fp:" and 8 hex charac
 ## Show a whole record, field by field
 
 Enable the feature: `redactant = { version = "0.1", features = ["derive"] }` (features combine: `["serde", "derive"]`).
-`#[derive(Redact)]` asks every field to
+`#[derive(Redact)]` works on structs
+(named, tuple or unit), enums and generic types, not unions. It changes only what `redacted()` prints: it does not touch
+`Debug` or `Serialize`, so deriving those on the same type still shows every field that is not a `Secret`. It asks every field to
 say what it may reveal, and `redacted()` then prints the record safely:
 
 ```rust
@@ -189,7 +195,7 @@ assert_eq!(
 - `keep` shows the value, printed with `Debug` (`id=42`, `roles=["admin"]`, and `Some("x")` or `None` for a kept `Option`). The type must implement the marker trait `Keep`:
   primitives and `String` do, so do `Option`, `Vec`, arrays, references and tuples (up to four) of them, `Secret<T>` never
   does, and your own type opts in with `impl redactant::Keep for MyId {}` (it must be `Debug`, and with the `serde`
-  feature also `Serialize`). Fields print in the order they are declared.
+  feature also `Serialize`; any crate in your build that turns `serde` on adds that requirement). Fields print in the order they are declared.
 - `fingerprint` shows the keyed tag when you print with `redacted_with(Context::with_key(&key))`, and `<redacted>` without a
   key. The field's type must be bytes (`AsRef<[u8]>`, such as `String`), which a `Secret` is not: `fingerprint` on a
   `Secret<..>` field does not compile. To show a secret's tag, give the record a `redactant::Fingerprint` field, fill it
@@ -287,7 +293,9 @@ numbers.
 
 - `Serialize` writes `"<redacted>"`, never the value, so a config struct holding secrets can be logged as JSON safely
   (unless a field uses `serialize_with` to write the real value, as below).
-- `Deserialize` reads the real value into a `Secret`. Deserialization errors never include the input value.
+- `Deserialize` reads the real value into a `Secret`. The error from reading a `Secret` value never includes the input.
+  Errors from the rest of your struct (another field, an unknown field) are the format's own and may quote what they
+  read, including a secret pasted into the wrong place, so scrub them before logging.
 - **A serialize-then-deserialize round trip cannot carry the secret.** Reading the written `"<redacted>"` back is an error (not
   a silent secret whose value is the word `<redacted>`), because the real value was dropped when it was written. Serialize the
   real value yourself with `expose()` if you really need to persist it.
@@ -339,7 +347,9 @@ assert_eq!(back.token.expose(), "s3cr3t-token");
 ## What it does not do
 
 Encrypt or store secrets (that is SecretAnt's job), lock memory, guess which strings are secrets, or redact values it was
-never told about. Zeroizing on drop wipes the buffer the `Secret` owns; copies you made with `expose()` are yours to manage.
+never told about. Zeroizing on drop wipes the buffer the `Secret` owns; copies you made with `expose()` are yours to manage, and so is
+everything that held the value before it reached the `Secret` (the config file text, parser buffers, environment
+variables, a `String` that was reallocated while it grew).
 
 Licensed under either of the Apache License, Version 2.0 (`LICENSE-APACHE`) or the MIT licence (`LICENSE-MIT`), at your
 option.

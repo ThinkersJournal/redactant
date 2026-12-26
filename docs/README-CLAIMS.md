@@ -9,6 +9,16 @@ below went red when the code was broken; every other listed test has only been r
 
 | Claim | Checked by |
 | --- | --- |
+| `Secret` has no `==`; no constant-time comparison is offered | untested (nothing fails if `PartialEq` is added) |
+| A `Scrubber`'s `Debug` prints only the count | untested |
+| A `FingerprintKey`'s `Debug` is blank | `fingerprint.rs::key_debug_is_blank_and_bytes_exact` |
+| A `KeyError` carries the length only; the key is wiped on drop | untested (the types say so) |
+| The tag is the first 4 bytes of HMAC-SHA-256 | `src/fingerprint.rs::matches_rfc_4231_case_2` |
+| The derive takes named, tuple and unit structs, enums and generics, not unions | `derive.rs::tuple_and_unit_structs_and_generics_and_user_keep`, `compile_fail_derive.rs::ui` (`ui-derive/union_not_supported.rs`) |
+| The derive does not touch `Debug` or `Serialize` | untested (a negative about generated code) |
+| Errors from the rest of a struct may quote their input | untested (the format's behaviour, not this crate's) |
+| Copies made before a value reaches the `Secret` are not wiped | untested (this crate never sees those buffers) |
+| With `serde` on anywhere in the build, a `Keep` type must be `Serialize` | untested |
 | `Secret<T>` needs `T: Zeroize`; generic code repeats the bound | doctest (the generic function compiles with it) |
 | Prints as `<redacted>` / `Secret(<redacted>)`, also nested | `canary.rs::display_and_debug_bytes_are_exact`, `canary.rs::nested_never_leaks` |
 | `expose()` returns the stored value | `canary.rs::expose_is_the_only_way_to_the_value` |
