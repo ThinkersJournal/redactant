@@ -388,3 +388,90 @@ fn the_readme_example_prints_what_the_readme_says() {
         r#"role="admin", email=<redacted>, note=<redacted>, password=<redacted>"#
     );
 }
+
+#[test]
+fn a_parenthesised_secret_type_needs_no_attribute() {
+    #[derive(Redact)]
+    #[redact(default = "redact")]
+    #[allow(dead_code, unused_parens)]
+    struct P {
+        p: (Secret<String>),
+    }
+    assert_eq!(P::schema(), "P{p:secret,}");
+}
+
+#[test]
+fn a_secret_type_passed_through_a_macro_needs_no_attribute() {
+    // A `$t:ty` fragment reaches the derive wrapped in an invisible group.
+    macro_rules! record_of {
+        ($t:ty) => {
+            #[derive(Redact)]
+            #[redact(default = "redact")]
+            #[allow(dead_code)]
+            struct M {
+                p: $t,
+            }
+        };
+    }
+    record_of!(Secret<String>);
+    assert_eq!(M::schema(), "M{p:secret,}");
+}
+
+#[test]
+fn the_derive_bounds_generic_fields_that_declare_no_bound() {
+    #[derive(Redact)]
+    struct Unbounded<N, K, F> {
+        #[redact(nested)]
+        n: N,
+        #[redact(keep)]
+        k: K,
+        #[redact(fingerprint)]
+        f: F,
+    }
+    // The parameter is inside brackets, so finding it needs the walk into token groups.
+    #[derive(Redact)]
+    struct InBrackets<T> {
+        #[redact(keep)]
+        k: [T; 2],
+    }
+    let mut r = Rec::default();
+    Unbounded {
+        n: Session {
+            token_note: "n".into(),
+        },
+        k: 4u8,
+        f: "f",
+    }
+    .describe(&Context::without_key(), &mut r);
+    InBrackets { k: [1u8, 2] }.describe(&Context::without_key(), &mut r);
+    assert_eq!(
+        r.0,
+        [
+            "n/token_note REDACTED",
+            "k KEPT 4",
+            "f REDACTED",
+            "k KEPT [1, 2]"
+        ]
+    );
+}
+
+#[test]
+fn a_recursive_type_gets_no_bound_on_its_own_field() {
+    #[derive(Redact)]
+    struct Node {
+        #[redact(keep)]
+        id: u8,
+        #[redact(nested)]
+        kids: Vec<Node>,
+    }
+    let mut r = Rec::default();
+    Node {
+        id: 1,
+        kids: vec![Node {
+            id: 2,
+            kids: Vec::new(),
+        }],
+    }
+    .describe(&Context::without_key(), &mut r);
+    assert_eq!(r.0, ["id KEPT 1", "kids/[0]/id KEPT 2"]);
+}
