@@ -25,7 +25,7 @@ below went red when the code was broken; every other listed test has only been r
 | Also in its `Debug`-escaped form | `scrubber.rs::a_secret_is_found_in_its_debug_escaped_form`, `scrubber.rs::control_and_non_printable_characters_are_found_when_escaped` |
 | `clean_error` joins the `source()` chain with `": "` and cleans it | `scrubber.rs::source_chain_is_cleaned` |
 | `clean_debug` cleans a `Debug` rendering | `scrubber.rs::debug_of_wrapped_error_is_cleaned` |
-| ... the `{:?}` one, not `{:#?}` | untested (no test checks that `{:#?}` is left out) |
+| ... the `{:?}` one, not `{:#?}` | `scrubber.rs::clean_debug_cleans_the_one_line_rendering_not_the_pretty_one` |
 | `register` takes `Secret<String>` and `Secret<Vec<u8>>` | `scrubber.rs::byte_secrets_are_accepted_and_non_utf8_is_refused_by_name` |
 | ... and any `Secret<T>` with `T: AsRef<[u8]>` (a caller's own type) | `scrubber.rs::a_callers_own_byte_type_can_be_registered` |
 | The scrubber's own copy is wiped when it is dropped | untested |
@@ -48,7 +48,7 @@ below went red when the code was broken; every other listed test has only been r
 | Key under 16 bytes is refused | `fingerprint.rs::short_key_is_refused_with_a_named_error` |
 | `KeyError` implements `std::error::Error` | `scrubber.rs::both_refusal_errors_work_with_the_question_mark` |
 | Key bytes are used as written (no hex decoding, no trimming) | `fingerprint.rs::key_bytes_are_used_as_written` |
-| `key.tag(bytes)` equals `Secret::fingerprint` on the same bytes | untested |
+| `key.tag(bytes)` equals `Secret::fingerprint` on the same bytes | `fingerprint.rs::key_tag_equals_secret_fingerprint_on_the_same_bytes` |
 | Tags match across restarts | `fingerprint.rs::key_bytes_are_used_as_written` (the tag equals an independently computed HMAC) |
 
 ## Records (`derive`)
