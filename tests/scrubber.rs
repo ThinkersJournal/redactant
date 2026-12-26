@@ -249,3 +249,43 @@ fn register_error_has_exactly_the_three_documented_variants() {
     ];
     assert_eq!(all.map(name), ["Empty", "TooShort", "NotUtf8"]);
 }
+
+#[test]
+fn a_refused_secret_is_not_scrubbed() {
+    let mut s = scrubber();
+    assert!(s.register(&Secret::new("abc".to_string())).is_err());
+    assert_eq!(s.clean("quoted abc here"), "quoted abc here");
+    assert!(!s.appears_in("abc"));
+}
+
+#[test]
+fn a_callers_own_byte_type_can_be_registered() {
+    struct Token([u8; 8]);
+    impl zeroize::Zeroize for Token {
+        fn zeroize(&mut self) {
+            self.0.zeroize();
+        }
+    }
+    impl AsRef<[u8]> for Token {
+        fn as_ref(&self) -> &[u8] {
+            &self.0
+        }
+    }
+    let mut s = Scrubber::new();
+    s.register(&Secret::new(Token(*b"tok-9f3a"))).unwrap();
+    assert_eq!(s.clean("x tok-9f3a y"), "x <redacted> y");
+}
+
+#[test]
+fn both_refusal_errors_work_with_the_question_mark() {
+    fn register() -> Result<(), Box<dyn Error>> {
+        Scrubber::new().register(&Secret::new("abc".to_string()))?;
+        Ok(())
+    }
+    fn key() -> Result<(), Box<dyn Error>> {
+        redactant::FingerprintKey::new(b"short")?;
+        Ok(())
+    }
+    assert!(register().is_err());
+    assert!(key().is_err());
+}

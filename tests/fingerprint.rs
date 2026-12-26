@@ -114,3 +114,17 @@ fn control_a_value_in_the_output_is_caught() {
     let leaky = format!("fp:{CANARY}");
     assert!(contains(leaky.as_bytes(), CANARY));
 }
+
+/// The key and data bytes go into HMAC-SHA-256 exactly as given: no hex decoding, no trimming. Computed here
+/// independently, so a tag also stays the same from one run to the next.
+#[test]
+fn key_bytes_are_used_as_written() {
+    use hmac::{Hmac, KeyInit, Mac};
+    // Looks like hex and ends in a newline: both would be changed by a helpful decoder.
+    let raw: &[u8] = b"00112233445566778899aabbccddeeff\n";
+    let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(raw).unwrap();
+    mac.update(CANARY.as_bytes());
+    let d = mac.finalize().into_bytes();
+    let expected = format!("fp:{:02x}{:02x}{:02x}{:02x}", d[0], d[1], d[2], d[3]);
+    assert_eq!(key(raw).tag(CANARY.as_bytes()).to_string(), expected);
+}

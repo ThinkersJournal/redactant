@@ -61,9 +61,10 @@ impl<'de, T: Zeroize + AsRef<[u8]> + serde::Deserialize<'de>> serde::Deserialize
 {
     /// Reads a value straight into a `Secret`, so a config struct holds it blank from the start.
     ///
-    /// Deserialization errors never include the input value. Every failure to read it, whatever the cause (wrong
-    /// type, truncated input, a failing reader), gives the same fixed text, and the format's own error category is
-    /// not kept.
+    /// Deserialization errors never include the input value. A failure while reading the value itself (wrong type,
+    /// truncated input, a failing reader) gives one fixed text, and the format's own error category is not kept.
+    /// Errors raised around the value (trailing characters, a missing or duplicate field) keep the format's or the
+    /// outer derive's own text, and the placeholder refusal below has its own.
     ///
     /// Refuses the exact text [`PLACEHOLDER`] with an error: that is what `Serialize` writes, so seeing it means a
     /// serialize-then-deserialize round trip already destroyed the real secret, and accepting it would silently turn

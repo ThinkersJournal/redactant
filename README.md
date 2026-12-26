@@ -40,6 +40,20 @@ let header = format!("Bearer {}", token.expose()); // goes to the wire, not to a
 assert_eq!(header, "Bearer s3cr3t-token");
 ```
 
+`Secret<T>` needs `T: zeroize::Zeroize`, so that it can wipe the value: `String`, `Vec<u8>`, byte arrays and your own type
+that implements it all qualify. Code that is generic over a secret must repeat that bound (add `zeroize = "1"` to name it):
+
+```rust
+use redactant::Secret;
+use zeroize::Zeroize;
+
+fn length<T: Zeroize + AsRef<[u8]>>(secret: &Secret<T>) -> usize {
+    secret.expose().as_ref().len()
+}
+
+assert_eq!(length(&Secret::new(String::from("s3cr3t-token"))), 12);
+```
+
 ## Scrub an error message
 
 A library error often quotes the very value that was wrong. Register your secrets once, then clean anything you are about to
@@ -58,11 +72,11 @@ assert_eq!(scrubber.clean("token=s3cr3t-token"), "token=<redacted>");
 ```
 
 - `clean_error` renders the error and every `source()` below it joined with `": "` (`connect failed: bad token <redacted>`)
-  and cleans the result; `clean_debug` cleans a `Debug` rendering.
-- `register` takes a `Secret<String>`, a `Secret<Vec<u8>>`, or any `Secret<T>` where `T: AsRef<[u8]>` and the bytes are
-  valid UTF-8. The scrubber keeps its own copy, wiped when the scrubber is dropped. `RegisterError` implements
-  `std::error::Error`, so `?` works. `register` returns `Result<(), RegisterError>`; the error has exactly the variants `Empty`, `TooShort { len }` and `NotUtf8`.
-- `clean(&str)`, `clean_error(&dyn Error)` and `clean_debug(&value)` each return a new `String`.
+  and cleans the result; `clean_debug` cleans the `{:?}` rendering (not `{:#?}`).
+- `register` takes a `Secret<String>`, a `Secret<Vec<u8>>`, or any `Secret<T>` where `T: Zeroize + AsRef<[u8]>` and
+  the bytes are valid UTF-8. The scrubber keeps its own copy, wiped when the scrubber is dropped. `RegisterError` implements
+  `std::error::Error`, so `?` works. `register` returns `Result<(), RegisterError>`; the error has exactly the variants `Empty`, `TooShort { len }` and `NotUtf8`. Its message never includes the refused value.
+- `clean(&str)`, `clean_error(&(dyn Error + 'static))` and `clean_debug(&value)` each return a new `String`.
 - A refused secret is **not** scrubbed: if you log the refusal and carry on, text that quotes that secret passes through.
 - **It refuses what it cannot do safely, by name, and keeps what you registered before:** an empty secret, one under 4 bytes
   (it would blank ordinary words), or non-UTF-8 bytes. Decide whether a refusal should fail startup or just be logged:
@@ -79,7 +93,7 @@ assert!(scrubber.is_empty()); // nothing was registered, and the scrubber is sti
 - It finds each registered secret as written and in its Rust `Debug`-escaped form (`"` as `\"`, a newline as `\n`).
 - **Limit:** it finds only those two forms of a secret you registered. A secret that was base64- or URL-encoded, truncated or split
   across lines before it reached the text is not found. It cannot redact a value it was never told about.
-- If you would rather drop a whole message than edit it, `clean_or_drop` returns the message unchanged when no secret is in it,
+- If you would rather drop a whole message than edit it, `clean_or_drop(&str)` returns a `String`: the message unchanged when no secret is in it,
   and `<redacted>: the message quoted a secret value` when one is.
 - **Binary secrets** (bytes that are not valid UTF-8) are refused with `RegisterError::NotUtf8`: the scrubber cleans text, so it
   could never find them as written. If such a secret reaches your logs as hex or base64, register that encoded form as its own
@@ -124,6 +138,7 @@ assert_eq!(a.fingerprint(&key).to_string().len(), 11); // "fp:" and 8 hex charac
 - `FingerprintKey::new` takes the key as `&[u8]` and returns `Result<FingerprintKey, KeyError>` (`KeyError` implements `std::error::Error`), and
   `fingerprint` returns a `Fingerprint` that you can print and compare with `==`. The key bytes are used as written:
   no hex decoding and no trimming.
+- `key.tag(bytes)` gives the same tag as `fingerprint` on a `Secret` holding those bytes.
 - The key must be at least 16 bytes and must stay the same across restarts if you want tags to match across time. Different
   keys give different tags, so tags do not link across systems.
 - **Where the key comes from:** generate it once from a cryptographic random source (for example `openssl rand -hex 32`; any
@@ -136,7 +151,8 @@ assert_eq!(a.fingerprint(&key).to_string().len(), 11); // "fp:" and 8 hex charac
 
 ## Show a whole record, field by field
 
-Enable the feature: `redactant = { version = "0.1", features = ["derive"] }`. `#[derive(Redact)]` asks every field to
+Enable the feature: `redactant = { version = "0.1", features = ["derive"] }` (features combine: `["serde", "derive"]`).
+`#[derive(Redact)]` asks every field to
 say what it may reveal, and `redacted()` then prints the record safely:
 
 ```rust
@@ -170,12 +186,98 @@ assert_eq!(
 # fn main() {}
 ```
 
-- `keep` shows the value. The type must implement the marker trait `Keep`: primitives, `String` and containers of them
-  do, `Secret<T>` never does, and your own type opts in with `impl Keep for MyId {}`.
-- `fingerprint` shows the keyed tag when you print with `redacted_with(Context::with_key(&key))` (`redactant::Context`; it returns the same kind of printable view as `redacted()`), and `<redacted>`
-  without a key. `redact` withholds the value. `nested` describes a field whose type also implements `Redact`.
-- A field with no attribute (other than a `Secret`) is a compile error, unless the struct says
-  `#[redact(default = "redact")]` or `#[redact(default = "fingerprint")]`.
+- `keep` shows the value, printed with `Debug` (`id=42`, `roles=["admin"]`, and `Some("x")` or `None` for a kept `Option`). The type must implement the marker trait `Keep`:
+  primitives and `String` do, so do `Option`, `Vec`, arrays, references and tuples (up to four) of them, `Secret<T>` never
+  does, and your own type opts in with `impl redactant::Keep for MyId {}` (it must be `Debug`, and with the `serde`
+  feature also `Serialize`). Fields print in the order they are declared.
+- `fingerprint` shows the keyed tag when you print with `redacted_with(Context::with_key(&key))`, and `<redacted>` without a
+  key. The field's type must be bytes (`AsRef<[u8]>`, such as `String`), which a `Secret` is not: `fingerprint` on a
+  `Secret<..>` field does not compile. To show a secret's tag, give the record a `redactant::Fingerprint` field, fill it
+  with `secret.fingerprint(&key)` and mark it `#[redact(nested)]`. Unlike a `fingerprint` field, that stored tag prints
+  even without a key (plain `redacted()` shows it), and it does not follow a later change to the secret. `redact`
+  withholds the value, whatever its type.
+- `nested` describes a field whose type also implements `Redact`, including an `Option`, `Vec`, array or map of such types,
+  and the key reaches the fields inside, which print under the
+  field's name (`primary.country`). A field written as `Secret<..>` needs no attribute; a `Vec<Secret<..>>` or
+  `Option<Secret<..>>` needs `#[redact(nested)]`. `Some` prints as the value itself would, and `None` prints nothing.
+  The maps are `BTreeMap` and `HashMap`: keys are shown (`by_region["north"]`), so the key type must be `Keep` (and also `Ord` for a `BTreeMap`, or
+  `Eq + Hash` for a `HashMap`).
+- Any other field with no attribute is a compile error, unless the struct says `#[redact(default = "redact")]` or
+  `#[redact(default = "fingerprint")]`.
+
+With a key, nested records, an `Option` and a map:
+
+```rust
+# #[cfg(feature = "derive")]
+# fn main() {
+use redactant::{Context, Fingerprint, FingerprintKey, Redact, Secret};
+use std::collections::BTreeMap;
+
+#[derive(Redact)]
+struct Address {
+    #[redact(keep)]
+    country: String,
+    #[redact]
+    street: String,
+}
+
+#[derive(Redact)]
+struct User {
+    #[redact(keep)]
+    id: u64,
+    #[redact(fingerprint)]
+    email: String,
+    #[redact(nested)]
+    addresses: Vec<Address>,
+    #[redact(nested)]
+    codes: Vec<Secret<String>>,
+    password: Secret<String>,
+    #[redact(nested)]
+    old_password: Option<Secret<String>>,
+    #[redact(nested)]
+    new_password: Option<Secret<String>>,
+    #[redact(nested)]
+    by_region: BTreeMap<String, Address>,
+    #[redact(keep)]
+    reason: Option<String>,
+    #[redact(nested)]
+    primary: Address,
+    #[redact(nested)]
+    password_tag: Fingerprint,
+}
+
+// EXAMPLE ONLY: load the real key at startup, into a `Secret`, and pass its bytes.
+let key_text = Secret::new(String::from("a-key-of-at-least-16-bytes"));
+let key = FingerprintKey::new(key_text.expose().as_bytes()).expect("key long enough");
+
+let user = User {
+    id: 42,
+    email: "a@example.com".into(),
+    addresses: vec![Address { country: "NL".into(), street: "1 Example Lane".into() }],
+    codes: vec![Secret::new("s3cr3t-code".into())],
+    password: Secret::new("s3cr3t-password".into()),
+    old_password: Some(Secret::new("s3cr3t-old".into())),
+    new_password: None, // prints nothing
+    by_region: BTreeMap::from([("north".into(), Address { country: "NO".into(), street: "2 Example Road".into() })]),
+    reason: Some("moved".into()),
+    primary: Address { country: "SE".into(), street: "3 Example Way".into() },
+    password_tag: Secret::new(String::from("s3cr3t-password")).fingerprint(&key),
+};
+let line = user.redacted_with(Context::with_key(&key)).to_string();
+let tag = key.tag(b"a@example.com");
+let password_tag = key.tag(b"s3cr3t-password");
+assert_eq!(
+    line,
+    format!(
+        r#"id=42, email={tag}, addresses[0].country="NL", addresses[0].street=<redacted>, codes[0]=<redacted>, password=<redacted>, old_password=<redacted>, by_region["north"].country="NO", by_region["north"].street=<redacted>, reason=Some("moved"), primary.country="SE", primary.street=<redacted>, password_tag={password_tag}"#
+    )
+);
+// The stored tag needs no key to print.
+assert!(user.redacted().to_string().ends_with(&format!("password_tag={password_tag}")));
+# }
+# #[cfg(not(feature = "derive"))]
+# fn main() {}
+```
 
 ## serde (opt in)
 
