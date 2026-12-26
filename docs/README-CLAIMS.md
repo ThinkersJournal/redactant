@@ -28,13 +28,13 @@ below went red when the code was broken; every other listed test has only been r
 | ... the `{:?}` one, not `{:#?}` | `scrubber.rs::clean_debug_cleans_the_one_line_rendering_not_the_pretty_one` |
 | `register` takes `Secret<String>` and `Secret<Vec<u8>>` | `scrubber.rs::byte_secrets_are_accepted_and_non_utf8_is_refused_by_name` |
 | ... and any `Secret<T>` with `T: AsRef<[u8]>` (a caller's own type) | `scrubber.rs::a_callers_own_byte_type_can_be_registered` |
-| The scrubber's own copy is wiped when it is dropped | untested |
+| The scrubber's own copy is wiped when it is dropped | `scrubber_wipe.rs::the_scrubbers_copies_are_wiped_when_it_is_dropped` (the plain and the escaped copy) |
 | `RegisterError` implements `std::error::Error`, so `?` works | `scrubber.rs::both_refusal_errors_work_with_the_question_mark` |
 | `RegisterError` has exactly `Empty`, `TooShort { len }`, `NotUtf8` | `scrubber.rs::register_error_has_exactly_the_three_documented_variants` |
 | Refuses empty, under 4 bytes, non-UTF-8 | `scrubber.rs::short_and_empty_secrets_are_refused_with_a_named_error`, `scrubber.rs::byte_secrets_are_accepted_and_non_utf8_is_refused_by_name` |
 | A refusal keeps what was registered before | `scrubber.rs::a_refusal_keeps_what_was_registered_before_it` |
 | A refused secret is not scrubbed | `scrubber.rs::a_refused_secret_is_not_scrubbed` (the too-short refusal; an empty or non-UTF-8 value cannot appear in text as written) |
-| A transformed secret is not found (the stated limit) | `scrubber.rs::control_transformed_secret_is_not_found_and_says_so` (percent-encoding only; base64, truncation and line splits untested) |
+| A transformed secret is not found (the stated limit) | `scrubber.rs::control_transformed_secret_is_not_found_and_says_so` (percent-encoding, base64, truncation, a line split) |
 | `clean_or_drop` returns the message or the fixed replacement | `scrubber.rs::clean_or_drop_matches_configurant_bytes` |
 | The startup pattern registers two of three | doctest |
 
@@ -64,12 +64,12 @@ below went red when the code was broken; every other listed test has only been r
 | `#[redact(default = "redact" / "fingerprint")]` | `derive.rs::struct_default_redact_covers_unannotated_fields_and_explicit_wins`, `derive.rs::enum_defaults_apply_per_variant_and_the_schema_names_every_variant` |
 
 | Fields print in declared order | `derive.rs::d1_d2_d5_paths_and_dispositions_through_the_derive` |
-| `fingerprint` on a `Secret` field does not compile | untested (checked by hand) |
+| `fingerprint` on a `Secret` field does not compile | `compile_fail_derive.rs::ui` (`ui-derive/fingerprint_secret.rs`) |
 | A stored `Fingerprint` field prints its tag without a key | doctest |
 | `nested` takes an `Option`, `Vec`, array or map; the `User` example prints as shown | doctest |
 | `None` prints nothing | `redact_output.rs::every_container_impl_reports_its_contents`, doctest |
 | A map key must be `Keep` | `compile_fail_derive.rs::ui` (`ui-derive/map_secret_key.rs`) |
-| ... and `Ord` (`BTreeMap`) or `Eq + Hash` (`HashMap`) | untested |
+| ... and `Ord` (`BTreeMap`) or `Eq + Hash` (`HashMap`) | `compile_fail_derive.rs::ui` (`ui-derive/map_key_btree.rs`, `ui-derive/map_key_hash.rs`; the `Hash` half, not `Eq` alone) |
 
 ## serde
 
@@ -117,3 +117,11 @@ break: ``E0277: the trait bound `String: AsRef<String>` is not satisfied``. With
 | `Secret` gains `Deref` | `compile_fail.rs::ui`: `ui/deref.rs` compiled; this break also turns `ui/clone.rs` (compiled) and `ui/as_ref.rs` (different error) red |
 | `Secret` gains `AsRef` | `compile_fail.rs::ui`: `ui/as_ref.rs` compiled |
 | `Secret<String>` converts into `String` | `compile_fail.rs::ui`: `ui/into.rs` compiled |
+
+Three more breaks on 2026-12-25, on the tree at 6ec6c06 plus these tests, after the unbroken suite passed: 3 red.
+
+| Break | Went red |
+| --- | --- |
+| `drop` no longer calls `zeroize` | `scrubber_wipe.rs` (both copies freed unwiped) |
+| The map impls lose their `Ord` and `Eq + Hash` bounds | `compile_fail_derive.rs::ui`: the two `map_key` cases compiled; `map_secret_key` changed its error |
+| `Secret` gains `AsRef<[u8]>` | `compile_fail_derive.rs::ui`: a case compiled |

@@ -1,0 +1,42 @@
+error[E0277]: the trait bound `K: Ord` is not satisfied
+  --> tests/ui-derive/map_key_btree.rs:10:12
+   |
+10 | struct S { #[redact(nested)] m: BTreeMap<K, V> }
+   |            -^^^^^^^^^^^^^^^^^^
+   |            |
+   |            the trait `Ord` is not implemented for `K`
+   |            required by a bound introduced by this call
+   |
+help: the trait `Redact` is conditionally implemented for `BTreeMap<K, V>`
+  --> src/redact.rs
+   |
+   | impl<K: Keep + Ord, V: Redact> Redact for std::collections::BTreeMap<K, V> {
+   | ^^^^^^^^^^^^^^^---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                |
+   |                unsatisfied requirement introduced here: `K: Ord`
+   = note: required for `BTreeMap<K, V>` to implement `Redact`
+help: consider annotating `K` with `#[derive(Ord)]`
+   |
+ 5 + #[derive(Ord)]
+ 6 | struct K(u8);
+   |
+
+error[E0277]: the trait bound `K: Ord` is not satisfied
+  --> tests/ui-derive/map_key_btree.rs:10:33
+   |
+10 | struct S { #[redact(nested)] m: BTreeMap<K, V> }
+   |                                 ^^^^^^^^^^^^^^ the trait `Ord` is not implemented for `K`
+   |
+help: the trait `Redact` is conditionally implemented for `BTreeMap<K, V>`
+  --> src/redact.rs
+   |
+   | impl<K: Keep + Ord, V: Redact> Redact for std::collections::BTreeMap<K, V> {
+   | ^^^^^^^^^^^^^^^---^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                |
+   |                unsatisfied requirement introduced here: `K: Ord`
+   = note: required for `BTreeMap<K, V>` to implement `Redact`
+help: consider annotating `K` with `#[derive(Ord)]`
+   |
+ 5 + #[derive(Ord)]
+ 6 | struct K(u8);
+   |

@@ -217,6 +217,13 @@ fn control_transformed_secret_is_not_found_and_says_so() {
     // The documented limit: a transformed secret passes through. This pins the limit so it cannot change silently.
     let encoded = CANARY.replace('-', "%2D");
     assert_eq!(scrubber().clean(&encoded), encoded);
+    // The other transformations the README names: base64, truncation and a split across lines.
+    let base64 = "Q0FOQVJZLTlmM2E3YzFlLWRvLW5vdC1wcmludA==";
+    let truncated = &CANARY[..CANARY.len() - 1];
+    let split = format!("{}\n{}", &CANARY[..4], &CANARY[4..]);
+    for text in [base64, truncated, &split] {
+        assert_eq!(scrubber().clean(text), text);
+    }
 }
 
 #[test]

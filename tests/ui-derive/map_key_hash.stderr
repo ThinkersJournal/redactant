@@ -1,0 +1,42 @@
+error[E0277]: the trait bound `K: Hash` is not satisfied
+  --> tests/ui-derive/map_key_hash.rs:10:12
+   |
+10 | struct S { #[redact(nested)] m: HashMap<K, V> }
+   |            -^^^^^^^^^^^^^^^^^^
+   |            |
+   |            the trait `Hash` is not implemented for `K`
+   |            required by a bound introduced by this call
+   |
+help: the trait `Redact` is conditionally implemented for `HashMap<K, V, S>`
+  --> src/redact.rs
+   |
+   | impl<K: Keep + Eq + core::hash::Hash, V: Redact, S> Redact for std::collections::HashMap<K, V, S> {
+   | ^^^^^^^^^^^^^^^^^^^^----------------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                     |
+   |                     unsatisfied requirement introduced here: `K: Hash`
+   = note: required for `HashMap<K, V>` to implement `Redact`
+help: consider annotating `K` with `#[derive(Hash)]`
+   |
+ 5 + #[derive(Hash)]
+ 6 | struct K(u8);
+   |
+
+error[E0277]: the trait bound `K: Hash` is not satisfied
+  --> tests/ui-derive/map_key_hash.rs:10:33
+   |
+10 | struct S { #[redact(nested)] m: HashMap<K, V> }
+   |                                 ^^^^^^^^^^^^^ the trait `Hash` is not implemented for `K`
+   |
+help: the trait `Redact` is conditionally implemented for `HashMap<K, V, S>`
+  --> src/redact.rs
+   |
+   | impl<K: Keep + Eq + core::hash::Hash, V: Redact, S> Redact for std::collections::HashMap<K, V, S> {
+   | ^^^^^^^^^^^^^^^^^^^^----------------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                     |
+   |                     unsatisfied requirement introduced here: `K: Hash`
+   = note: required for `HashMap<K, V>` to implement `Redact`
+help: consider annotating `K` with `#[derive(Hash)]`
+   |
+ 5 + #[derive(Hash)]
+ 6 | struct K(u8);
+   |
