@@ -51,7 +51,7 @@ impl Error for RegisterError {}
 /// Removes registered secrets from strings and error chains.
 #[derive(Default)]
 pub struct Scrubber {
-    /// The registered values; `clean` takes the longest match, so a secret containing another is removed whole.
+    /// The registered values; `clean` removes every match, and overlapping matches as one span.
     secrets: Vec<Secret<String>>,
     /// The `Debug`-escaped form of each secret that has one (it holds `"`, `\\`, a control
     /// character or a non-printable Unicode character).
@@ -113,25 +113,29 @@ impl Scrubber {
             .map(|s| s.expose().as_str())
     }
 
-    /// Replaces every occurrence of every registered secret with [`PLACEHOLDER`]. At each position the longest
-    /// secret wins, and replaced text is not rescanned.
+    /// Replaces every occurrence of every registered secret with [`PLACEHOLDER`]. Matches that overlap (one secret
+    /// inside another, sharing an end, or touching) are removed as one span with one placeholder. Replaced text is not
+    /// rescanned.
     pub fn clean(&self, text: &str) -> String {
         let mut out = String::with_capacity(text.len());
-        let mut i = 0;
-        while i < text.len() {
+        // The end of the span being removed.
+        let mut covered: Option<usize> = None;
+        for (i, c) in text.char_indices() {
             let rest = &text[i..];
+            // Every position is tried, including inside a span, so a match that starts there can extend it.
             if let Some(len) = self
                 .forms()
                 .filter(|s| rest.starts_with(s))
                 .map(str::len)
                 .max()
             {
-                out.push_str(PLACEHOLDER);
-                i += len;
-            } else {
-                let c = rest.chars().next().expect("i < len on a char boundary");
+                if covered.is_none_or(|end| i > end) {
+                    out.push_str(PLACEHOLDER);
+                }
+                covered = covered.max(Some(i + len));
+            }
+            if covered.is_none_or(|end| i >= end) {
                 out.push(c);
-                i += c.len_utf8();
             }
         }
         out
