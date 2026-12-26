@@ -65,7 +65,8 @@ below went red when the code was broken; every other listed test has only been r
 
 | Fields print in declared order | `derive.rs::d1_d2_d5_paths_and_dispositions_through_the_derive` |
 | `fingerprint` on a `Secret` field does not compile | `compile_fail_derive.rs::ui` (`ui-derive/fingerprint_secret.rs`) |
-| A stored `Fingerprint` field prints its tag without a key | doctest |
+| A stored `Fingerprint` field prints its tag without a key | `derive.rs::a_stored_fingerprint_shows_without_a_key_and_does_not_follow_the_secret`, doctest |
+| A stored `Fingerprint` field does not follow a later change to the secret | `derive.rs::a_stored_fingerprint_shows_without_a_key_and_does_not_follow_the_secret` |
 | `nested` takes an `Option`, `Vec`, array or map; the `User` example prints as shown | doctest |
 | `None` prints nothing | `redact_output.rs::every_container_impl_reports_its_contents`, doctest |
 | A map key must be `Keep` | `compile_fail_derive.rs::ui` (`ui-derive/map_secret_key.rs`) |
