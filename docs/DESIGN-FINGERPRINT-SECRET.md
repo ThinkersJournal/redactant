@@ -42,5 +42,4 @@ The type itself stays as it is in all three: no `AsRef`, `Deref` or `Clone` on `
 - A `Secret<T>` whose `T` is not bytes does not compile, with a passing twin beside it.
 - `keep` on a `Secret` field still does not compile (`ui-derive/keep_secret.rs`).
 
-For A, the existing claim is that the attribute does not compile; a `ui-derive` case would keep that true in CI. Today it
-has only been checked by hand (2026-12-25).
+For A, the claim that the attribute does not compile is kept true in CI by `ui-derive/fingerprint_secret.rs`.
