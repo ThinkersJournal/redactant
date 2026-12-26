@@ -161,6 +161,8 @@ Enable the feature: `redactant = { version = "0.1", features = ["derive"] }` (fe
 `Debug` or `Serialize`, so deriving those on the same type still shows every field that is not a `Secret`. It asks every field to
 say what it may reveal, and `redacted()` then prints the record safely:
 
+(In the examples below, lines that start with `# ` only let this README run as a test: leave them out of your code.)
+
 ```rust
 # #[cfg(feature = "derive")]
 # fn main() {
@@ -202,6 +204,12 @@ assert_eq!(
   with `secret.fingerprint(&key)` and mark it `#[redact(nested)]`. Unlike a `fingerprint` field, that stored tag prints
   even without a key (plain `redacted()` shows it), and it does not follow a later change to the secret. `redact`
   withholds the value, whatever its type.
+- On an enum the variant name is always printed, as part of the field's path, so do not put anything secret in a name. Put
+  the attributes on each variant's fields; `#[redact(default = ...)]` can go on a variant too. A default never applies to a
+  `Secret` field, which stays `<redacted>`.
+- For structured logs (feature `serde`), `value.serde_view(Context::with_key(&key))`, or `Context::without_key()`,
+  serializes as one flat map from field path to what `redacted()` would show, with kept fields as their own values. This
+  is why a `Keep` type must be `Serialize`.
 - `nested` describes a field whose type also implements `Redact`, including an `Option`, `Vec`, array or map of such types,
   and the key reaches the fields inside, which print under the
   field's name (`primary.country`). A field written as `Secret<..>` needs no attribute; a `Vec<Secret<..>>` or
@@ -295,7 +303,8 @@ numbers.
   (unless a field uses `serialize_with` to write the real value, as below).
 - `Deserialize` reads the real value into a `Secret`. The error from reading a `Secret` value never includes the input.
   Errors from the rest of your struct (another field, an unknown field) are the format's own and may quote what they
-  read, including a secret pasted into the wrong place, so scrub them before logging.
+  read, including a secret pasted into the wrong place. The secrets in that config are not loaded at that point, so a
+  `Scrubber` cannot help: log that loading failed and where (file, line, column), not the error's text.
 - **A serialize-then-deserialize round trip cannot carry the secret.** Reading the written `"<redacted>"` back is an error (not
   a silent secret whose value is the word `<redacted>`), because the real value was dropped when it was written. Serialize the
   real value yourself with `expose()` if you really need to persist it.

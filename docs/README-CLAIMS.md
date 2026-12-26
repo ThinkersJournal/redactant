@@ -9,6 +9,9 @@ below went red when the code was broken; every other listed test has only been r
 
 | Claim | Checked by |
 | --- | --- |
+| An enum's variant name is printed in the field path | `derive.rs::enum_variants_report_variant_then_field_paths` |
+| A default never applies to a `Secret` field | `derive.rs::enum_defaults_apply_per_variant_and_the_schema_names_every_variant` (the schema string shows `password:secret`) |
+| `serde_view` serializes a flat map of dispositions | `serde_sink.rs` (leak and value checks), `public_items.rs::a_serde_view_keeps_its_context` |
 | `Secret` has no `==`; no constant-time comparison is offered | untested (nothing fails if `PartialEq` is added) |
 | A `Scrubber`'s `Debug` prints only the count | untested |
 | A `FingerprintKey`'s `Debug` is blank | `fingerprint.rs::key_debug_is_blank_and_bytes_exact` |
