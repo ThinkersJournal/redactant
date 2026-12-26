@@ -9,6 +9,7 @@ below went red when the code was broken; every other listed test has only been r
 
 | Claim | Checked by |
 | --- | --- |
+| `Secret<T>` needs `T: Zeroize`; generic code repeats the bound | doctest (the generic function compiles with it) |
 | Prints as `<redacted>` / `Secret(<redacted>)`, also nested | `canary.rs::display_and_debug_bytes_are_exact`, `canary.rs::nested_never_leaks` |
 | `expose()` returns the stored value | `canary.rs::expose_is_the_only_way_to_the_value` |
 | No `Clone`, `Deref`, `AsRef` or `Into<T>` | `compile_fail.rs::ui` (`ui/clone.rs`, `ui/deref.rs`, `ui/as_ref.rs`, `ui/into.rs`) |
@@ -24,6 +25,7 @@ below went red when the code was broken; every other listed test has only been r
 | Also in its `Debug`-escaped form | `scrubber.rs::a_secret_is_found_in_its_debug_escaped_form`, `scrubber.rs::control_and_non_printable_characters_are_found_when_escaped` |
 | `clean_error` joins the `source()` chain with `": "` and cleans it | `scrubber.rs::source_chain_is_cleaned` |
 | `clean_debug` cleans a `Debug` rendering | `scrubber.rs::debug_of_wrapped_error_is_cleaned` |
+| ... the `{:?}` one, not `{:#?}` | untested (no test checks that `{:#?}` is left out) |
 | `register` takes `Secret<String>` and `Secret<Vec<u8>>` | `scrubber.rs::byte_secrets_are_accepted_and_non_utf8_is_refused_by_name` |
 | ... and any `Secret<T>` with `T: AsRef<[u8]>` (a caller's own type) | `scrubber.rs::a_callers_own_byte_type_can_be_registered` |
 | The scrubber's own copy is wiped when it is dropped | untested |
@@ -46,6 +48,7 @@ below went red when the code was broken; every other listed test has only been r
 | Key under 16 bytes is refused | `fingerprint.rs::short_key_is_refused_with_a_named_error` |
 | `KeyError` implements `std::error::Error` | `scrubber.rs::both_refusal_errors_work_with_the_question_mark` |
 | Key bytes are used as written (no hex decoding, no trimming) | `fingerprint.rs::key_bytes_are_used_as_written` |
+| `key.tag(bytes)` equals `Secret::fingerprint` on the same bytes | untested |
 | Tags match across restarts | `fingerprint.rs::key_bytes_are_used_as_written` (the tag equals an independently computed HMAC) |
 
 ## Records (`derive`)
@@ -59,6 +62,14 @@ below went red when the code was broken; every other listed test has only been r
 | `redact` withholds; `nested` descends | `derive.rs::d1_d2_d5_paths_and_dispositions_through_the_derive` |
 | A field with no attribute is a compile error | `compile_fail_derive.rs::ui` (`ui-derive/unannotated.rs`) |
 | `#[redact(default = "redact" / "fingerprint")]` | `derive.rs::struct_default_redact_covers_unannotated_fields_and_explicit_wins`, `derive.rs::enum_defaults_apply_per_variant_and_the_schema_names_every_variant` |
+
+| Fields print in declared order | `derive.rs::d1_d2_d5_paths_and_dispositions_through_the_derive` |
+| `fingerprint` on a `Secret` field does not compile | untested (checked by hand) |
+| A stored `Fingerprint` field prints its tag without a key | doctest |
+| `nested` takes an `Option`, `Vec`, array or map; the `User` example prints as shown | doctest |
+| `None` prints nothing | `redact_output.rs::every_container_impl_reports_its_contents`, doctest |
+| A map key must be `Keep` | `compile_fail_derive.rs::ui` (`ui-derive/map_secret_key.rs`) |
+| ... and `Ord` (`BTreeMap`) or `Eq + Hash` (`HashMap`) | untested |
 
 ## serde
 

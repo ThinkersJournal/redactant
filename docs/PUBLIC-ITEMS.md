@@ -5,7 +5,8 @@ Each public item, and the test files under `tests/` that name it. Found by searc
 
 48 items: 38 were named by the first search, 10 were not. Each of those 10 now has its own test in
 `tests/public_items.rs`: the 10 passed unbroken at af707c8, then one break per test turned it red (10 red, 0 not red).
-The other 38 were not broken for this census.
+The other 38 were not broken for this census, and their file column is the first
+search's, made before `tests/public_items.rs` was added: it does not list that file.
 
 | Item | Test files naming it |
 | --- | --- |

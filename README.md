@@ -193,12 +193,15 @@ assert_eq!(
 - `fingerprint` shows the keyed tag when you print with `redacted_with(Context::with_key(&key))`, and `<redacted>` without a
   key. The field's type must be bytes (`AsRef<[u8]>`, such as `String`), which a `Secret` is not: `fingerprint` on a
   `Secret<..>` field does not compile. To show a secret's tag, give the record a `redactant::Fingerprint` field, fill it
-  with `secret.fingerprint(&key)` and mark it `#[redact(nested)]`. `redact` withholds the value, whatever its type.
+  with `secret.fingerprint(&key)` and mark it `#[redact(nested)]`. Unlike a `fingerprint` field, that stored tag prints
+  even without a key (plain `redacted()` shows it), and it does not follow a later change to the secret. `redact`
+  withholds the value, whatever its type.
 - `nested` describes a field whose type also implements `Redact`, including an `Option`, `Vec`, array or map of such types,
   and the key reaches the fields inside, which print under the
   field's name (`primary.country`). A field written as `Secret<..>` needs no attribute; a `Vec<Secret<..>>` or
   `Option<Secret<..>>` needs `#[redact(nested)]`. `Some` prints as the value itself would, and `None` prints nothing.
-  The maps are `BTreeMap` and `HashMap`: keys are shown (`by_region["north"]`), so the key type must be `Keep`.
+  The maps are `BTreeMap` and `HashMap`: keys are shown (`by_region["north"]`), so the key type must be `Keep` (and also `Ord` for a `BTreeMap`, or
+  `Eq + Hash` for a `HashMap`).
 - Any other field with no attribute is a compile error, unless the struct says `#[redact(default = "redact")]` or
   `#[redact(default = "fingerprint")]`.
 
@@ -269,6 +272,8 @@ assert_eq!(
         r#"id=42, email={tag}, addresses[0].country="NL", addresses[0].street=<redacted>, codes[0]=<redacted>, password=<redacted>, old_password=<redacted>, by_region["north"].country="NO", by_region["north"].street=<redacted>, reason=Some("moved"), primary.country="SE", primary.street=<redacted>, password_tag={password_tag}"#
     )
 );
+// The stored tag needs no key to print.
+assert!(user.redacted().to_string().ends_with(&format!("password_tag={password_tag}")));
 # }
 # #[cfg(not(feature = "derive"))]
 # fn main() {}
