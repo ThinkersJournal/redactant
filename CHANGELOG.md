@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.28 — recursive schemas and overlapping matches
+
+- `schema()` now handles a type that contains itself through a list (a recursive reference is shown as <recursive>)
+- the scrubber now redacts the union of overlapping matches
+
 ## 0.1.27 — fix: narrower wording for deserialization errors and the `clean_error` signature
 
 The `Secret<T>` docs now say which failures give the fixed text and which keep the format's own, the README states the
