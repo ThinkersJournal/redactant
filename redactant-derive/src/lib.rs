@@ -386,9 +386,21 @@ fn expand(input: &DeriveInput) -> syn::Result<Tokens> {
             }
 
             fn schema() -> ::std::string::String {
+                ::std::thread_local! {
+                    static __ACTIVE: ::core::cell::RefCell<::std::vec::Vec<&'static str>> =
+                        const { ::core::cell::RefCell::new(::std::vec::Vec::new()) };
+                }
+                let __id = ::core::any::type_name::<Self>();
+                if __ACTIVE.with(|__a| __a.borrow().contains(&__id)) {
+                    return ::std::string::String::from("<recursive>");
+                }
+                __ACTIVE.with(|__a| __a.borrow_mut().push(__id));
                 let mut __s = ::std::string::String::from(#open);
                 #schema_body
                 __s.push('}');
+                __ACTIVE.with(|__a| {
+                    __a.borrow_mut().pop();
+                });
                 __s
             }
         }
