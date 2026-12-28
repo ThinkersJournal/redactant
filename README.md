@@ -2,13 +2,13 @@
 
 Keep secrets out of logs, errors and config dumps. A `Secret<T>` prints as `<redacted>`, has one explicit way to get the
 value out (`expose()`, easy to grep for), and wipes its memory when dropped. Around it: a scrubber that removes known
-secrets from error messages, a keyed fingerprint to tell "same secret" apart without revealing it, and an opt-in `serde`
-feature. Early releases (0.x): a breaking change raises the second number (0.1 to 0.2), and each change is in the CHANGELOG.
+secrets from error messages, a keyed fingerprint that hints whether two secrets are the same without revealing them, and opt-in
+`serde` and `derive` features. Early releases (0.x): a breaking change raises the second number (0.1 to 0.2), and each change is in the CHANGELOG.
 Needs Rust 1.88 or newer.
 
 ```toml
 [dependencies]
-redactant = { version = "0.1", features = ["serde"] } # drop `features` if you do not use serde
+redactant = { version = "0.1", features = ["serde"] } # `serde`, `derive`, both or neither
 ```
 
 The `serde` feature is what makes `Secret<T>` implement `Serialize` and `Deserialize`; without it, a struct holding a
@@ -25,8 +25,9 @@ assert_eq!(format!("{token:?}"), "Secret(<redacted>)");
 assert_eq!(token.expose(), "s3cr3t-token"); // the only way to the value
 ```
 
-There is deliberately no `Clone`, `Deref`, `AsRef` or `Into<T>` on `Secret`: each would let the value out without the word
-`expose` appearing. `Secret` has no `==` either, and this crate offers no constant-time comparison: to check an incoming
+There is deliberately no `Deref`, `AsRef` or `Into<T>` on `Secret`: each would let the value out without the word
+`expose` appearing. There is no `Clone` either, so a second copy of a secret is something you write yourself, with
+`expose()`. `Secret` has no `==` either, and this crate offers no constant-time comparison: to check an incoming
 token against a secret, use a crate made for that on the two byte slices.
 
 ## Use the value
@@ -139,6 +140,8 @@ assert_eq!(a.fingerprint(&key), b.fingerprint(&key));
 assert_eq!(a.fingerprint(&key).to_string().len(), 11); // "fp:" and 8 hex characters
 ```
 
+`fingerprint` needs a `Secret<T>` whose `T` is bytes (`AsRef<[u8]>`, such as `String` or `Vec<u8>`).
+
 - `FingerprintKey::new` takes the key as `&[u8]` and returns `Result<FingerprintKey, KeyError>` (`KeyError` implements `std::error::Error`), and
   `fingerprint` returns a `Fingerprint` that you can print and compare with `==`. The key bytes are used as written:
   no hex decoding and no trimming.
@@ -200,24 +203,26 @@ assert_eq!(
   feature also `Serialize`; any crate in your build that turns `serde` on adds that requirement). Fields print in the order they are declared.
 - `fingerprint` shows the keyed tag when you print with `redacted_with(Context::with_key(&key))`, and `<redacted>` without a
   key. The field's type must be bytes (`AsRef<[u8]>`, such as `String`), which a `Secret` is not: `fingerprint` on a
-  `Secret<..>` field does not compile. Neither does it on a field that is not bytes, such as a `u64` or a `Vec<String>`,
-  whether the attribute or the struct default asks for it. To show a secret's tag, give the record a `redactant::Fingerprint` field, fill it
-  with `secret.fingerprint(&key)` and mark it `#[redact(nested)]`. Unlike a `fingerprint` field, that stored tag prints
-  even without a key (plain `redacted()` shows it), and it does not follow a later change to the secret. `redact`
-  withholds the value, whatever its type.
+  `Secret<..>` field does not compile. Nor does it compile on any other field that is not bytes, such as a `u64` or a
+  `Vec<String>`, whether the field's attribute or the struct default asks for it.
+- To show a secret's tag, give the record a `redactant::Fingerprint` field, fill it with `secret.fingerprint(&key)` and
+  mark it `#[redact(nested)]` (`Fingerprint` implements `Redact`). Unlike a `fingerprint` field, that stored tag prints
+  even without a key (plain `redacted()` shows it), and it does not follow a later change to the secret.
+- `redact` withholds the value, whatever its type.
 - On an enum the variant name is always printed, as part of the field's path, so do not put anything secret in a name. Put
   the attributes on each variant's fields; `#[redact(default = ...)]` can go on a variant too. A default never applies to a
   field written as `Secret<..>`, which stays `<redacted>` (an `Option` or `Vec` of secrets is different; see `nested` below).
-- For structured logs (feature `serde`), `value.serde_view(Context::with_key(&key))`, or with `Context::without_key()` (`serde_view` is a
-  method of the `redactant::Redact` trait, so `use redactant::Redact;`),
-  serializes as one flat map from field path to
-  what `redacted_with` the same context would show, with kept fields as their own values. This
-  is why a `Keep` type must be `Serialize`. A kept `None` is `null`, a tag is a string, and what prints nothing has
-  no key in the map. Keys come out in the order the text prints them:
-  `{"kept":null,"fp":"<redacted>"}`.
+- For structured logs (feature `serde`), `serde_view` gives a value you can serialize, for example
+  `serde_json::to_string(&value.serde_view(Context::with_key(&key)))`; use `Context::without_key()` if you have no key.
+  It is a method of the `redactant::Redact` trait, so `use redactant::Redact;`. The result is one flat map from field
+  path to what `redacted_with` the same context would show, with kept fields as their own values. This is why a `Keep`
+  type must be `Serialize`. A kept `None` is `null`, a tag is a string, and what prints nothing has no key in the map.
+  Keys come out in the order the text prints them. For a record with a kept `Option` field `kept` that is `None` and a
+  `fingerprint` field `fp`, printed without a key: `{"kept":null,"fp":"<redacted>"}`.
 - `nested` describes a field whose type also implements `Redact`, including an `Option`, `Vec`, array or map of such types,
   and the key reaches the fields inside, which print under the
-  field's name (`primary.country`). A field written as `Secret<..>` needs no attribute; a `Vec<Secret<..>>` or
+  field's name (`primary.country`). A field written as `Secret<..>` needs no attribute (the derive goes by the name
+  `Secret`, so a type alias or a renamed import needs `#[redact]` or `#[redact(nested)]`); a `Vec<Secret<..>>` or
   `Option<Secret<..>>` needs `#[redact(nested)]`, or else takes the struct default; so does a map whose values are
   secrets (`tokens["north"]=<redacted>`). `Some` prints as the value itself would; `None` and an empty list or map print nothing.
   The maps are `BTreeMap` and `HashMap`: keys are shown (`by_region["north"]`), so the key type must be `Keep` (and also `Ord` for a `BTreeMap`, or
@@ -304,12 +309,11 @@ assert!(user.redacted().to_string().ends_with(&format!("password_tag={password_t
 ## serde (opt in)
 
 Enable the feature: `redactant = { version = "0.1", features = ["serde"] }`, and add `serde = { version = "1", features = ["derive"] }` yourself; the
-examples also use `serde_json = "1"`. `Deserialize` needs `T: AsRef<[u8]>`, so a `Secret<Vec<u8>>` reads from a JSON array of
-numbers.
+examples also use `serde_json = "1"`. `Deserialize` for a `Secret<T>` needs `T` to be `Deserialize` and bytes (`AsRef<[u8]>`):
+a `Secret<String>` reads from a JSON string, a `Secret<Vec<u8>>` from a JSON array of numbers.
 
-- `Serialize` writes `"<redacted>"`, never the value, so the `Secret` fields of a config struct stay out of its JSON
-  (the other fields serialize as usual)
-  (unless a field uses `serialize_with` to write the real value, as below).
+- `Serialize` on a `Secret` writes `"<redacted>"`, not the value, so the `Secret` fields of a config struct stay out of
+  its JSON. The other fields serialize as usual. To write a real value you must ask for it with `serialize_with`, as below.
 - `Deserialize` reads the real value into a `Secret`. The error from reading a `Secret` value never includes the input.
   Errors from the rest of your struct (another field, an unknown field) are the format's own and may quote what they
   read, including a secret pasted into the wrong place. The secrets in that config are not loaded at that point, so a
