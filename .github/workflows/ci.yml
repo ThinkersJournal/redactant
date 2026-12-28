@@ -64,6 +64,13 @@ jobs:
           toolchain: 1.99.1
       - run: cargo test --features ui-tests --test compile_fail
       - run: cargo test --features ui-tests,derive --test compile_fail_derive
+      - name: serde off, a Secret does not serialize
+        run: bash tools/check-serde-off.sh
+      # The README's and the manifest's floor (`rust-version`): the libraries build on it.
+      - name: Rust 1.88 floor
+        run: |
+          rustup toolchain install 1.88 --profile minimal
+          cargo +1.88 check --workspace --features serde,derive --locked
 
   doc:
     name: doc

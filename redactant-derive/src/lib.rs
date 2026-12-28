@@ -145,6 +145,54 @@ fn default_of(attrs: &[syn::Attribute], what: &str) -> syn::Result<Option<Disp>>
     Ok(default)
 }
 
+/// The type whose `schema()` describes a field of type `ty`: `&T` and `Box<T>` become `T`, `[T]` becomes `Vec<T>`,
+/// also inside `Vec`, `Option`, arrays and the value of a map. A trait object and `str` are left as written.
+fn schema_type(ty: &Type) -> Type {
+    let sized = |t: &Type| {
+        !matches!(t, Type::TraitObject(_)) && !matches!(t, Type::Path(p) if p.path.is_ident("str"))
+    };
+    match ty {
+        Type::Paren(p) => schema_type(&p.elem),
+        Type::Group(g) => schema_type(&g.elem),
+        Type::Reference(r) if sized(&r.elem) => schema_type(&r.elem),
+        Type::Slice(s) => {
+            let e = schema_type(&s.elem);
+            syn::parse_quote!(::std::vec::Vec<#e>)
+        }
+        Type::Array(a) => {
+            let mut a = a.clone();
+            *a.elem = schema_type(&a.elem);
+            Type::Array(a)
+        }
+        Type::Path(p) => {
+            let mut p = p.clone();
+            let Some(last) = p.path.segments.last_mut() else {
+                return ty.clone();
+            };
+            let name = last.ident.to_string();
+            let syn::PathArguments::AngleBracketed(args) = &mut last.arguments else {
+                return ty.clone();
+            };
+            let mut types: Vec<&mut Type> = args
+                .args
+                .iter_mut()
+                .filter_map(|a| match a {
+                    syn::GenericArgument::Type(t) => Some(t),
+                    _ => None,
+                })
+                .collect();
+            match name.as_str() {
+                "Box" if types.len() == 1 && sized(types[0]) => return schema_type(types[0]),
+                "Vec" | "Option" if types.len() == 1 => *types[0] = schema_type(types[0]),
+                "BTreeMap" | "HashMap" if types.len() >= 2 => *types[1] = schema_type(types[1]),
+                _ => {}
+            }
+            Type::Path(p)
+        }
+        _ => ty.clone(),
+    }
+}
+
 /// Does the token stream mention any of these identifiers? Used to add a where-bound only for field types that depend
 /// on a generic parameter (a bound on a concrete type is checked by the generated body instead).
 fn mentions(ty: &Type, params: &[syn::Ident]) -> bool {
@@ -239,10 +287,17 @@ fn field_parts(
             __p.pop();
         });
         let lbl = disp.label();
+        // A reference, box or slice has no schema of its own to forward to (its target may be unsized), so the field's
+        // type is rewritten here. Types that name a generic parameter are left as written.
+        let schema_of = if mentions(ty, params) {
+            ty.clone()
+        } else {
+            schema_type(ty)
+        };
         parts.schema.push(if disp == Disp::Nested {
             quote! {
                 __s.push_str(#label); __s.push_str(":nested(");
-                __s.push_str(&<#ty as ::redactant::Redact>::schema());
+                __s.push_str(&<#schema_of as ::redactant::Redact>::schema());
                 __s.push_str("),");
             }
         } else {

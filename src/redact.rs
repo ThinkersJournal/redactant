@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Structured redaction (DERIVE section 2, slice 1): describe a record field by field to a [`Sink`], each field with
-//! a stated [`Disposition`]. No macro yet: a type implements [`Redact`] by hand.
+//! Structured redaction (DERIVE section 2): describe a record field by field to a [`Sink`], each field with a stated
+//! [`Disposition`]. `#[derive(Redact)]` (feature `derive`) writes the [`Redact`] impl; a type may also implement it by
+//! hand.
 //!
 //! The sink never receives a raw value except through [`Disposition::Kept`], and `Kept` only takes a value whose type
 //! implements the marker trait [`Keep`], which `Secret<T>` does not. A field is therefore withheld, fingerprinted
-//! under the caller's key, or shown because its type said it is safe.
+//! under the caller's key, or shown because its type said it is safe. This protects the `Secret` itself: a hand-written
+//! impl that calls `expose()` can still hand the value inside it to a sink, since a `String` is `Keep`.
 
 use crate::fingerprint::{Fingerprint, FingerprintKey};
 use crate::secret::{PLACEHOLDER, Secret};
@@ -116,7 +118,8 @@ pub enum Disposition<'a> {
     Kept(&'a dyn Keep),
 }
 
-/// Receives a record's fields one at a time. The consumer decides the output format.
+/// Receives a record's fields one at a time. The consumer decides the output format. [`Disposition`] and [`Segment`]
+/// are `#[non_exhaustive]`: treat a disposition you do not know as redacted.
 pub trait Sink {
     /// One field, at `path` from the root, with its disposition.
     fn field(&mut self, path: &[Segment<'_>], d: Disposition<'_>);
@@ -178,6 +181,41 @@ pub trait Redact {
     /// A canonical description of this type's field dispositions (`Name{field:keep,other:nested(..),}`), for a
     /// consumer that hashes it to notice a changed disposition (DERIVE 9b answer 6). `#[derive(Redact)]` writes it; a
     /// hand-written impl may leave the default, the empty string, meaning "no schema stated".
+    ///
+    /// A direct call on `&T`, `Box<T>`, `&[T]` or `Box<[T]>` gives the empty string, because `T` may be unsized. In a
+    /// derived schema such a record field is described, unless its type names a generic parameter, is a trait
+    /// object or hides the reference or box behind a type alias: then it is empty too.
+    /// The direct-call limit is pinned by `a_direct_call_gives_an_empty_schema` and the generic one by
+    /// `generic_field::gives_an_empty_schema`, both in `tests/schema_wrappers.rs`.
+    ///
+    /// ```
+    /// # #[cfg(feature = "derive")]
+    /// # {
+    /// use redactant::Redact;
+    /// use std::collections::{BTreeMap, HashMap};
+    ///
+    /// #[derive(Redact)]
+    /// struct Inner {
+    ///     #[redact(keep)]
+    ///     x: u8,
+    /// }
+    ///
+    /// #[derive(Redact)]
+    /// struct Outer {
+    ///     #[redact(nested)]
+    ///     by_ref: &'static Inner,
+    ///     #[redact(nested)]
+    ///     boxed: Box<Inner>,
+    ///     #[redact(nested)]
+    ///     sorted: BTreeMap<String, Inner>,
+    ///     #[redact(nested)]
+    ///     hashed: HashMap<String, Inner>,
+    /// }
+    ///
+    /// assert!(!Inner::schema().is_empty());
+    /// assert_eq!(Outer::schema().matches(&Inner::schema()).count(), 4);
+    /// # }
+    /// ```
     fn schema() -> String
     where
         Self: Sized,
@@ -307,6 +345,10 @@ fn describe_entry<K: Keep + ?Sized, V: Redact>(
 /// A map reports each value under a `Key` segment. The key is shown, so it must be [`Keep`] (the author's claim that
 /// keys are not secret). Entries come out in the keys' order, so the output is deterministic.
 impl<K: Keep + Ord, V: Redact> Redact for std::collections::BTreeMap<K, V> {
+    fn schema() -> String {
+        format!("{{{}}}", V::schema())
+    }
+
     fn describe_at(&self, path: &[Segment<'_>], cx: &Context<'_>, sink: &mut dyn Sink) {
         for (k, v) in self {
             describe_entry(k, v, path, cx, sink);
@@ -317,6 +359,10 @@ impl<K: Keep + Ord, V: Redact> Redact for std::collections::BTreeMap<K, V> {
 /// Like the `BTreeMap` impl; a hash map's iteration order varies, so entries are sorted by the keys' `Debug` text to
 /// keep the output deterministic (DERIVE 9b answer 5).
 impl<K: Keep + Eq + core::hash::Hash, V: Redact, S> Redact for std::collections::HashMap<K, V, S> {
+    fn schema() -> String {
+        format!("{{{}}}", V::schema())
+    }
+
     fn describe_at(&self, path: &[Segment<'_>], cx: &Context<'_>, sink: &mut dyn Sink) {
         let mut entries: Vec<(String, &K, &V)> =
             self.iter().map(|(k, v)| (format!("{k:?}"), k, v)).collect();

@@ -90,7 +90,7 @@ impl Scrubber {
         Ok(())
     }
 
-    /// How many secrets are registered.
+    /// How many secrets are registered; registering one twice counts twice.
     pub fn len(&self) -> usize {
         self.secrets.len()
     }
@@ -100,7 +100,7 @@ impl Scrubber {
         self.secrets.is_empty()
     }
 
-    /// True when `text` contains any registered secret.
+    /// True when `text` contains any registered secret, as written or `Debug`-escaped.
     pub fn appears_in(&self, text: &str) -> bool {
         self.forms().any(|s| text.contains(s))
     }
@@ -141,7 +141,8 @@ impl Scrubber {
         out
     }
 
-    /// ConfigurAnt's whole-message mode: if any secret appears, the entire message is dropped.
+    /// Whole-message mode: if any secret appears, returns `<redacted>: the message quoted a secret value` in place of the
+    /// entire message; otherwise returns the message.
     pub fn clean_or_drop(&self, text: &str) -> String {
         if self.appears_in(text) {
             format!("{PLACEHOLDER}: the message quoted a secret value")

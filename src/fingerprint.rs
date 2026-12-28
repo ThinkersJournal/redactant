@@ -3,8 +3,9 @@
 //! Keyed fingerprints (DESIGN section 6): two logs can say "same secret" without revealing it.
 //!
 //! A fingerprint is the first 4 bytes (8 hex characters) of HMAC-SHA-256 under a caller-supplied key. It is keyed, so a
-//! leaked log does not let anyone test guesses without the key; it is short on purpose, so it identifies within a
-//! handful of secrets and is useless for confirming a guess. It is **not** a security boundary. RedactAnt never stores
+//! leaked log does not let anyone without the key test guesses. Someone who holds the key can test a guess against a
+//! tag (a different value matches about once in 2^32), so a short or guessable secret is exposed to them. The tag is
+//! short on purpose: it tells apart a handful of secrets. It is **not** a security boundary. RedactAnt never stores
 //! keys: the caller holds the [`FingerprintKey`].
 
 use crate::secret::Secret;
@@ -65,7 +66,7 @@ impl fmt::Debug for FingerprintKey {
     }
 }
 
-/// A short keyed tag of a secret, printed as `fp:` plus 8 lowercase hex characters.
+/// A short keyed tag of a secret, printed as `fp:` plus 8 lowercase hex characters. It has no `Serialize` impl.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Fingerprint([u8; TAG_LEN]);
 

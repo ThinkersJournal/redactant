@@ -1,0 +1,13 @@
+error[E0369]: binary operation `==` cannot be applied to type `Secret<String>`
+ --> tests/ui/eq.rs:6:19
+  |
+6 |     let _same = a == b;
+  |                 - ^^ - Secret<String>
+  |                 |
+  |                 Secret<String>
+  |
+note: `Secret<String>` does not implement `PartialEq`
+ --> src/secret.rs
+  |
+  | pub struct Secret<T: Zeroize>(T);
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Secret<String>` is defined in another crate

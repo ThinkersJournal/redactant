@@ -35,3 +35,22 @@ Trial 6: whether `fingerprint` works on a `Secret` field (it does not; the READM
 
 The fixes are a few sentences and two more README examples, which the doctests check (11 of 11 passed at f08557d, with 13 of 13 `serde` tests; a `Fingerprint` field compiled and ran, and
 `fingerprint` on a `Secret` field failed to compile).
+
+## Reader-only rounds, 2026-12-26
+
+A fresh Sonnet reader gets `README.md` only and plans three tasks: log a config struct as text and JSON, scrub third-party
+error text from several threads, tag a secret. Nothing was built in these rounds, so they are not trials in the sense
+above. Every reported gap was checked against the code by a run before the README changed.
+
+| Round | README read | Gaps | Kind |
+| --- | --- | --- | --- |
+| 1 | at ce96bd3 | 7 | not recorded by kind |
+| 2 | at 23993a4 | 2 | maps of secrets; sharing a `Scrubber` |
+| 3 | at 5d9bc62 | 3 | 1 cannot write code, 2 cannot predict output |
+| 4 | at 795e6b8 | 2 | 1 cannot write code, 1 cannot predict output |
+| 5 | at 8cb064f | 0 | - |
+
+Round 5 noted one non-blocking wording point, left as is. Its text:
+
+> Line 211-212: "(a method of the `redactant::Redact` trait...)" sits right after `Context::without_key()`, but it
+> seems to mean `serde_view`. Importing both `Context` and `Redact` works either way.

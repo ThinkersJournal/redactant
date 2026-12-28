@@ -128,3 +128,23 @@ fn key_bytes_are_used_as_written() {
     let expected = format!("fp:{:02x}{:02x}{:02x}{:02x}", d[0], d[1], d[2], d[3]);
     assert_eq!(key(raw).tag(CANARY.as_bytes()).to_string(), expected);
 }
+
+#[test]
+fn a_key_error_carries_the_length_only() {
+    let e: KeyError = FingerprintKey::new(b"abc").unwrap_err();
+    assert_eq!(format!("{e:?}"), "KeyError { len: 3 }");
+    assert_eq!(
+        e.to_string(),
+        "this fingerprint key is 3 bytes; it needs at least 16"
+    );
+}
+
+#[test]
+fn key_tag_equals_secret_fingerprint_on_the_same_bytes() {
+    let k = key(KEY_A);
+    let s = Secret::new(CANARY.to_string());
+    assert_eq!(k.tag(CANARY.as_bytes()), s.fingerprint(&k));
+    // Control: other bytes, and the same bytes under another key, give another tag.
+    assert_ne!(k.tag(b"other-bytes"), s.fingerprint(&k));
+    assert_ne!(key(KEY_B).tag(CANARY.as_bytes()), s.fingerprint(&k));
+}
