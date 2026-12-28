@@ -66,6 +66,19 @@ fn debug_of_wrapped_error_is_cleaned() {
 }
 
 #[test]
+fn clean_debug_cleans_the_one_line_rendering_not_the_pretty_one() {
+    let e = Outer(Inner(CANARY.into()));
+    let sc = scrubber();
+    let one_line = format!("{e:?}");
+    let pretty = format!("{e:#?}");
+    // Control: the two renderings differ, so the assertions below tell them apart.
+    assert_ne!(one_line, pretty);
+    assert!(pretty.contains('\n') && !one_line.contains('\n'));
+    assert_eq!(sc.clean_debug(&e), sc.clean(&one_line));
+    assert_ne!(sc.clean_debug(&e), sc.clean(&pretty));
+}
+
+#[test]
 fn longest_secret_wins_when_one_contains_another() {
     let mut s = Scrubber::new();
     s.register(&Secret::new("hunter2".to_string())).unwrap();
@@ -204,6 +217,13 @@ fn control_transformed_secret_is_not_found_and_says_so() {
     // The documented limit: a transformed secret passes through. This pins the limit so it cannot change silently.
     let encoded = CANARY.replace('-', "%2D");
     assert_eq!(scrubber().clean(&encoded), encoded);
+    // The other transformations the README names: base64, truncation and a split across lines.
+    let base64 = "Q0FOQVJZLTlmM2E3YzFlLWRvLW5vdC1wcmludA==";
+    let truncated = &CANARY[..CANARY.len() - 1];
+    let split = format!("{}\n{}", &CANARY[..4], &CANARY[4..]);
+    for text in [base64, truncated, &split] {
+        assert_eq!(scrubber().clean(text), text);
+    }
 }
 
 #[test]
@@ -288,4 +308,10 @@ fn both_refusal_errors_work_with_the_question_mark() {
     }
     assert!(register().is_err());
     assert!(key().is_err());
+}
+
+#[test]
+fn a_scrubbers_debug_prints_only_the_count() {
+    assert_eq!(format!("{:?}", scrubber()), "Scrubber(1 secrets)");
+    assert_eq!(format!("{:?}", Scrubber::new()), "Scrubber(0 secrets)");
 }

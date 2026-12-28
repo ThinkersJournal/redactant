@@ -475,3 +475,31 @@ fn a_recursive_type_gets_no_bound_on_its_own_field() {
     .describe(&Context::without_key(), &mut r);
     assert_eq!(r.0, ["id KEPT 1", "kids/[0]/id KEPT 2"]);
 }
+
+#[test]
+fn a_stored_fingerprint_shows_without_a_key_and_does_not_follow_the_secret() {
+    #[derive(Redact)]
+    struct Stored {
+        password: Secret<String>,
+        #[redact(nested)]
+        password_tag: redactant::Fingerprint,
+    }
+    let key = FingerprintKey::new(b"a-key-of-at-least-16-bytes").unwrap();
+    let mut s = Stored {
+        password: Secret::new("CANARY-OLD".into()),
+        password_tag: key.tag(b"CANARY-OLD"),
+    };
+    s.password = Secret::new("CANARY-NEW".into());
+
+    let line = s
+        .redacted_with(redactant::Context::without_key())
+        .to_string();
+    assert_eq!(
+        line,
+        format!(
+            "password=<redacted>, password_tag={}",
+            key.tag(b"CANARY-OLD")
+        )
+    );
+    assert_ne!(key.tag(b"CANARY-OLD"), key.tag(b"CANARY-NEW"));
+}

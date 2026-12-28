@@ -64,7 +64,8 @@ impl<'de, T: Zeroize + AsRef<[u8]> + serde::Deserialize<'de>> serde::Deserialize
     /// Deserialization errors never include the input value. A failure while reading the value itself (wrong type,
     /// truncated input, a failing reader) gives one fixed text, and the format's own error category is not kept.
     /// Errors raised around the value (trailing characters, a missing or duplicate field) keep the format's or the
-    /// outer derive's own text, and the placeholder refusal below has its own.
+    /// outer derive's own text, and the placeholder refusal below has its own. Those other texts may quote the input,
+    /// including a secret put in the wrong place.
     ///
     /// Refuses the exact text [`PLACEHOLDER`] with an error: that is what `Serialize` writes, so seeing it means a
     /// serialize-then-deserialize round trip already destroyed the real secret, and accepting it would silently turn

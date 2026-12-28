@@ -1,6 +1,6 @@
 [package]
 name = "redactant-derive"
-version = "0.1.28"
+version = "0.1.29"
 edition = "2024"
 rust-version = "1.88"
 description = "Derive macro for redactant's `Redact` trait: every field of a record states what it may reveal."
@@ -13,6 +13,6 @@ categories = ["development-tools", "rust-patterns"]
 proc-macro = true
 
 [dependencies]
-proc-macro2 = "1.0.107"
+proc-macro2 = "1.0.112"
 quote = "1.0.47"
 syn = "3.0.10"

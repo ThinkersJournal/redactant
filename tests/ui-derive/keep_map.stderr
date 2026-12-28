@@ -1,0 +1,58 @@
+error[E0277]: the trait bound `BTreeMap<String, String>: Keep` is not satisfied
+ --> tests/ui-derive/keep_map.rs:6:5
+  |
+6 | /     #[redact(keep)]
+7 | |     labels: std::collections::BTreeMap<String, String>,
+  | |__________^ the trait `Keep` is not implemented for `BTreeMap<String, String>`
+  |
+  = help: the following other types implement trait `Keep`:
+            &T
+            ()
+            (A,)
+            (A, B)
+            (A, B, C)
+            (A, B, C, D)
+            Option<T>
+            String
+          and $N others
+  = note: required for the cast from `&BTreeMap<String, String>` to `&dyn Keep`
+
+error[E0277]: the trait bound `String: Redact` is not satisfied
+  --> tests/ui-derive/keep_map.rs:12:5
+   |
+12 |       #[redact(nested)]
+   |       ^ required by a bound introduced by this call
+   |  _____|
+   | |
+13 | |     labels: std::collections::BTreeMap<String, String>,
+   | |__________^ the trait `Redact` is not implemented for `String`
+   |
+   = help: the following other types implement trait `Redact`:
+             &T
+             BTreeMap<K, V>
+             Box<T>
+             HashMap<K, V, S>
+             Kept
+             Nested
+             Option<T>
+             Secret<T>
+           and $N others
+   = note: required for `BTreeMap<String, String>` to implement `Redact`
+
+error[E0277]: the trait bound `String: Redact` is not satisfied
+  --> tests/ui-derive/keep_map.rs:13:13
+   |
+13 |     labels: std::collections::BTreeMap<String, String>,
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `Redact` is not implemented for `String`
+   |
+   = help: the following other types implement trait `Redact`:
+             &T
+             BTreeMap<K, V>
+             Box<T>
+             HashMap<K, V, S>
+             Kept
+             Nested
+             Option<T>
+             Secret<T>
+           and $N others
+   = note: required for `BTreeMap<String, String>` to implement `Redact`

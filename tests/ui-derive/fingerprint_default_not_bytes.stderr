@@ -1,0 +1,23 @@
+error[E0277]: the trait bound `u64: AsRef<[u8]>` is not satisfied
+ --> tests/ui-derive/fingerprint_default_not_bytes.rs:7:5
+  |
+7 |     n: u64,
+  |     ^ the trait `AsRef<[u8]>` is not implemented for `u64`
+
+error[E0277]: the trait bound `Vec<String>: AsRef<[u8]>` is not satisfied
+  --> tests/ui-derive/fingerprint_default_not_bytes.rs:12:5
+   |
+12 |       #[redact(fingerprint)]
+   |       ^ required by a bound introduced by this call
+   |  _____|
+   | |
+13 | |     names: Vec<String>,
+   | |_________^ the trait `AsRef<[u8]>` is not implemented for `Vec<String>`
+   |
+help: `Vec<T, A>` implements trait `AsRef<T>`
+  --> $RUST/alloc/src/vec/mod.rs
+   |
+   = note: `AsRef<Vec<T, A>>`
+  ::: $RUST/alloc/src/vec/mod.rs
+   |
+   = note: `AsRef<[T]>`
