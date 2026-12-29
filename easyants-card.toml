@@ -1,0 +1,7 @@
+name = "RedactAnt"
+sentence = "A Secret type that prints as redacted, is read only through expose(), and is wiped when dropped."
+status = "ready"
+install_url = "https://crates.io/crates/redactant"
+install_snippet = "cargo add redactant"
+docs = "https://github.com/ThinkersJournal/redactant"
+example_path = "examples/quickstart.rs"

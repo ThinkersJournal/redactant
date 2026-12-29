@@ -11,6 +11,7 @@ below went red when the code was broken; every other listed test has only been r
 | --- | --- |
 | An enum's variant name is printed in the field path | `derive.rs::enum_variants_report_variant_then_field_paths` |
 | A default never applies to a field written as `Secret<..>` | `derive.rs::enum_defaults_apply_per_variant_and_the_schema_names_every_variant` (the schema string shows `password:secret`) |
+| The derive knows a `Secret` field by the name `Secret`; an alias or renamed import needs an attribute | no test; read from `is_secret` in `redactant-derive/src/lib.rs` |
 | `serde_view` serializes a flat map of dispositions | `serde_sink.rs` (leak and value checks), `public_items.rs::a_serde_view_keeps_its_context` |
 | `Secret` has no `==`; no constant-time comparison is offered | `compile_fail.rs::ui` (`ui/eq.rs`, the `==` half) |
 | A `Scrubber`'s `Debug` prints only the count | `scrubber.rs::a_scrubbers_debug_prints_only_the_count` |

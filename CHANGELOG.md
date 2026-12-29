@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.30 — a quickstart example; more tests of the scrubber and the derive
+
+`examples/quickstart.rs` shows the shortest use of a `Secret`, and `easyants-card.toml` lists the crate on EasyAnts. A property test checks `Scrubber::clean` against a simple model on random overlapping matches. A compile-pass case checks what the derived code does (schema strings, bounds, defaults, unit variants); `docs/MUTATION.md` records the mutation run. README wording is clearer in several places. The earlier README wording was incorrect in two places: it listed `Clone` among the things that would let the value out without `expose`, and it said a fingerprint tells "same secret" apart. There is no `Clone`, so a second copy is written with `expose()`; a 4-byte fingerprint only hints that two secrets are the same.
+
 ## 0.1.29 — derived schema() coverage; tests for more documented claims
 
 Tests now check these README sentences: `fingerprint` on a `Secret` field does not compile; a `BTreeMap` key must be `Ord` and a `HashMap` key `Hash`; the scrubber wipes its own copies when dropped; a base64, truncated or line-split secret is not found. CI also checks that a `Secret` does not serialize without the `serde` feature, and that the libraries build on Rust 1.88. Also checked: `FingerprintKey::tag` equals `Secret::fingerprint` on the same bytes, and `Scrubber::clean_debug` cleans the one-line rendering, not the pretty one. Item docs state more limits and behaviour.

@@ -25,3 +25,18 @@ One run over all three files, `--workspace --test-workspace=true`, its own outpu
 | `src/serde_sink.rs` | 8 | 6 | 0 | 0 | 2 |
 
 The missed mutant replaces the body of `Context::without_key` with `Default::default()`. It is equivalent: the body is `Context::default()`, which is the same call.
+
+## 2026-12-28, derive, compile cases only, run at 07103a1
+
+`redactant-derive/src/lib.rs`, tests limited to the compile-pass and compile-fail cases: `cargo mutants --workspace --test-workspace=true --features ui-tests,derive --file redactant-derive/src/lib.rs --cargo-test-arg=--test --cargo-test-arg=compile_fail_derive --baseline=skip --timeout=900` (rustc 1.99.1; the unmutated test command passed first).
+
+| `--list` | Caught | Missed | Timeout | Unviable |
+|---|---|---|---|---|
+| 51 | 26 | 0 | 0 | 25 |
+
+Without `ui-derive-pass/generated.rs` the same run gives 1 caught, 25 missed and 25 unviable.
+
+"Unviable" means the build failed, which covers two different things. Read from each mutant's build log:
+
+- 4 are macro build errors (`redactant-derive` itself does not compile): `Default::default()` bodies for `field_disposition`, `default_of`, `schema_type` and `field_parts`.
+- 21 are detected: the macro builds and at least one test target of `redactant` does not compile with the code it generates.
