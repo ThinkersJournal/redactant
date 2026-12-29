@@ -2,7 +2,7 @@
 
 ## 0.1.30 — a quickstart example; more tests of the scrubber and the derive
 
-`examples/quickstart.rs` shows the shortest use of a `Secret`, and `easyants-card.toml` lists the crate on EasyAnts. A property test checks `Scrubber::clean` against a simple model on random overlapping matches. A compile-pass case checks what the derived code does (schema strings, bounds, defaults, unit variants); `docs/MUTATION.md` records the mutation run. README wording is clearer in several places.
+`examples/quickstart.rs` shows the shortest use of a `Secret`, and `easyants-card.toml` lists the crate on EasyAnts. A property test checks `Scrubber::clean` against a simple model on random overlapping matches. A compile-pass case checks what the derived code does (schema strings, bounds, defaults, unit variants); `docs/MUTATION.md` records the mutation run. README wording is clearer in several places. The earlier README wording was incorrect in two places: it listed `Clone` among the things that would let the value out without `expose`, and it said a fingerprint tells "same secret" apart. There is no `Clone`, so a second copy is written with `expose()`; a 4-byte fingerprint only hints that two secrets are the same.
 
 ## 0.1.29 — derived schema() coverage; tests for more documented claims
 
